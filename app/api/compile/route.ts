@@ -6,7 +6,7 @@ import type { Diagnostic } from "../../../lib/types.ts";
 
 const kinds = ["missing", "causal", "general", "concept"] as const;
 const prompt = `像严格且克制的论文编辑。context 是全文背景，只给 sentences 中的句子报错，按重要性排序，不超过 limit 条。
-按下面的顺序判断，每句只选最主要的一种：
+按下面的顺序判断，同一句可报多个独立问题，每类最多一条：
 general 以偏概全：用少数例子或局部样本推出更大范围的结论。
 causal 因果跳跃：句内用“因此、导致、所以”等从 A 推到 B，中间的推理不成立或缺了一环。
 concept 概念不清：关键的理论概念没有界定，全文其他地方也没有解释，读者无法判断它指什么。
@@ -37,10 +37,10 @@ export const POST = endpoint(async data => {
     let suggestion = str(d.suggestion);
     const markers = (text:string) => findMarkers(text,[]).map(m => m.raw).join("|");
     const numbers = (text:string) => text.normalize("NFKC").match(/\d+(?:\.\d+)?%?/g) ?? [];
-    const original = new Set(numbers(s.text));
+    const original = numbers(s.text).join("|");
     // 建议句会整句替换原文，明显变短说明丢了内容。
     if (suggestion.length > 6000 || suggestion.length < s.text.length * 0.6 || markers(s.text) !== markers(suggestion) ||
-        numbers(suggestion).some(n => !original.has(n))) suggestion = "";
+        numbers(suggestion).join("|") !== original) suggestion = "";
     diagnostics.push({ id: kind + ":" + s.id, kind, sentenceId: s.id, reason, direction, suggestion, state: "open" });
     if (diagnostics.length === limit) break;
   }

@@ -1,5 +1,5 @@
 import type { Diagnostic, Doc, Evidence, Kind } from "./types.ts";
-import { existingReference, findMarkers } from "./cites.ts";
+import { existingReference, findMarkers, placeholderReference } from "./cites.ts";
 import { siteOf } from "./sites.ts";
 
 /** 一个论断背后的一条支撑：原文已有的引用，或用户新选用的文献 */
@@ -8,9 +8,15 @@ export type Support = { sentenceId: string; key: string; label: string };
 export const refKey = (i: number) => `ref:${i}`;
 
 /** 数据库核实过的可以选用。只在知网等平台有的，要用户读过并粘贴了引用格式才算。 */
-export const counts = (e: Evidence) => !e.paper.verified
+export const counts = (e: Evidence) => !e.needsReview && e.paper.relation !== "opposes" && (e.paper.manual
+  ? e.confirmedByUser && !!e.paper.citation && !!e.paper.quote
+  : !e.paper.verified
   ? e.confirmedByUser && !!e.paper.citation && !!siteOf(e.paper.url)
-  : e.confirmedByUser || (e.paper.relation === "supports" && e.paper.level !== "仅题录");
+  : e.confirmedByUser || (e.paper.relation === "supports" && e.paper.level !== "仅题录"));
+
+export function invalidateEvidence(items:Evidence[], id:string) {
+  return items.map(e => e.sentenceId === id ? {...e,needsReview:true} : e);
+}
 
 export function supportsOf(doc: Doc, evidence: Evidence[]): Support[] {
   const out: Support[] = [];
@@ -24,7 +30,7 @@ export function supportsOf(doc: Doc, evidence: Evidence[]): Support[] {
   };
   for (const s of allSentences(doc))
     for (const m of findMarkers(s.text, doc.references, doc.referenceNumbers))
-      for (const i of m.refs) add({ sentenceId: s.id, key: refKey(i), label: doc.references[i] });
+      for (const i of m.refs) if (!placeholderReference(doc.references[i])) add({ sentenceId: s.id, key: refKey(i), label: doc.references[i] });
   for (const e of evidence) if (counts(e)) {
     const i = existingReference(doc.references,e.paper);
     add({sentenceId:e.sentenceId,key:i >= 0 ? refKey(i) : e.paper.key,label:i >= 0 ? doc.references[i] : e.paper.title});

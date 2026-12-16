@@ -50,16 +50,17 @@ export type Paper = {
   hasPdf: boolean;
   /** 用户从知网等平台粘贴的引用格式，导出时原样使用 */
   citation?: string;
+  manual?: boolean;
 };
 
 /** 用户为某个论断选用的一条证据 */
-export type Evidence = { sentenceId: string; paper: Paper; confirmedByUser: boolean };
+export type Evidence = { sentenceId: string; paper: Paper; confirmedByUser: boolean; needsReview?: boolean };
 
 export type CiteCheck = {
   sentenceId: string;
   marker: string;
   reference: string | null;
-  status: "found" | "year-mismatch" | "not-found" | "dangling" | "skipped";
+  status: "found" | "year-mismatch" | "not-found" | "dangling" | "placeholder" | "skipped";
   detail: string;
 };
 

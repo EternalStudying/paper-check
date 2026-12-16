@@ -86,8 +86,8 @@ zh 中文核心词，zh2 换一组中文同义词或上位概念，en 英文核�
   }
   const display = (paper:Paper) => ({...paper,abstract:""});
   if (selected.length) emit({type:"papers",papers:selected.map(h => display(h.paper))});
-  // 出版社常拦截下载，一篇失败就换下一篇，读成 3 篇为止。
-  const open = selected.filter(h => h.pdf).slice(0,7);
+  // 只尝试最靠前的三份开放 PDF，避免并发请求额外消耗额度。
+  const open = selected.filter(h => h.pdf).slice(0,3);
   if (open.length) step("正在逐页读开放 PDF，核对原句与页码…");
   let done = 0;
   let failed = 0;
