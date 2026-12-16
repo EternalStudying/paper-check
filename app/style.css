@@ -1,0 +1,136 @@
+:root{
+  --red:#c32519; --green:#13734b; --ink:#191a1b; --muted:#62676b; --hair:#d6d8da;
+  --song:"Songti SC","STSong","Noto Serif SC","SimSun",serif;
+  --kai:"Kaiti SC","STKaiti","KaiTi","FangSong",var(--song);
+  font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;
+  color:var(--ink);background:#fff;line-height:1.65;
+}
+*{box-sizing:border-box}
+body,h1,h2,h3,p,blockquote{margin:0}
+body:has(dialog[open]){overflow:hidden}
+main{width:min(1180px,92%);margin:auto;overflow-wrap:anywhere}
+button,select,textarea,input{font:inherit;color:inherit;background:white;border:0;border-radius:0}
+button,.file,select,.actions a,summary{font-size:14px;min-height:44px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:6px 12px}
+button,.file,select,.actions a{border:1px solid var(--hair);border-radius:4px;text-decoration:none;color:var(--ink)}
+button:hover,.file:hover,select:hover,.actions a:hover{border-color:var(--ink);background:#f6f7f7}
+button:disabled,.file:has(input:disabled){opacity:.5;cursor:default}
+:focus-visible,.file:focus-within{outline:2px solid #235a9a;outline-offset:3px}
+.primary{background:var(--ink);border-color:var(--ink);color:white;font-weight:600;padding-inline:21px}
+.primary:hover{background:#353738;color:white}
+small,.secondary,footer{font-size:13px;color:var(--muted)}
+.mast,.mast nav,.brand,.toolbar,.actions,.folio,.range,.summary,dialog header{display:flex;align-items:center}
+.mast,.toolbar,.folio,dialog header{justify-content:space-between}
+.mast{border-bottom:1.5px solid var(--ink);padding:17px 0}
+.brand{font:700 24px var(--song);letter-spacing:2px;gap:11px}
+.brand svg{width:34px}
+nav button,dialog header button{border-color:transparent}
+.toolbar,.actions,.summary{flex-wrap:wrap;gap:10px}
+.toolbar{padding:16px 0}
+.intro{margin-top:16px;font-size:15px;color:var(--muted)}
+.range{gap:10px;min-width:0;font-size:14px;max-width:100%;white-space:nowrap}
+select{min-width:0;max-width:310px;text-overflow:ellipsis}
+.run{margin-left:auto;gap:16px}
+.run .primary{min-width:116px;background:var(--red);border-color:var(--red);letter-spacing:2px}
+.run .primary:hover{background:#a81c11}
+.file{position:relative;gap:6px}
+.file input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
+.file svg,.guide svg{width:18px;stroke:currentColor;fill:none;stroke-width:1.7}
+.start,.proof{display:grid;position:relative;grid-template-columns:minmax(0,1fr) 31%;gap:7%;border-top:1px solid var(--hair);padding:0 2%}
+.page,.guide,.proof article{min-width:0}
+.page{padding:26px 0 12px}
+.folio{font-size:14px;letter-spacing:2px;color:var(--muted);margin-bottom:12px}
+.folio small{letter-spacing:0}
+.page textarea{display:block;resize:vertical;width:100%;padding:0 2px;min-height:max(440px,56vh);font:19px/42px var(--song);
+  background:repeating-linear-gradient(transparent 0 41px,#ebedef 41px 42px)}
+.page textarea::placeholder{color:#76797b}
+.guide{padding-top:28px;font-size:15px;color:var(--muted)}
+.guide h2{font-size:16px;color:var(--ink);font-weight:600;margin-bottom:28px}
+.guide .example{font:18px/2 var(--song);color:var(--ink)}
+.guide em{font-style:normal;text-decoration:underline wavy var(--red) 1px;text-underline-offset:6px}
+.guide svg{display:block;width:min(260px,100%);color:var(--red);margin:4px 0}
+.guide .ink{font:19px/1.65 var(--kai);color:var(--red);margin:0 0 32px}
+.guide p{margin:14px 0}
+footer{margin:34px 0;border-top:1px solid var(--hair);padding:16px 0}
+.status,.summary,.warning,[role=alert]{font-size:14px}
+.status:not(:empty),main>.warning,[role=alert]{padding:6px 0 12px}
+.warning,[role=alert]{color:#a52518}
+.summary{border-top:1px solid var(--hair);padding:12px 0;color:var(--red);gap:6px 20px}
+.summary small{margin-left:auto}
+.summary b{color:var(--ink)}
+.green{color:var(--green)}
+summary{padding-inline:0;justify-content:flex-start}
+summary:before{content:"＋";margin-right:6px}
+details[open] summary:before{content:"−"}
+.proof article{font:19px/2.15 var(--song);padding-top:36px}
+article h1{font-size:29px;text-align:center;line-height:1.5;margin-bottom:28px}
+article h2{font-size:21px;margin-bottom:14px}
+article section p{margin-bottom:18px;text-indent:2em;white-space:pre-wrap}
+article details{font-size:15px;line-height:1.8}
+article details p{margin-bottom:10px}
+article summary{font-family:"PingFang SC",sans-serif}
+article sup{color:var(--green);font:12px sans-serif;vertical-align:super}
+[data-state=neutral]{--tone:var(--ink);--mark:dotted}
+[data-state=open]{--tone:var(--red);--mark:wavy}
+[data-state=edited]{--tone:#975300;--mark:dashed}
+[data-state=resolved]{--tone:var(--green);--mark:double}
+[data-state=ignored]{--tone:#6a6c70;--mark:dotted}
+[data-sentence]{cursor:pointer;padding-block:5px}
+[data-sentence][data-state]{text-decoration:underline var(--mark) var(--tone) 1.2px;text-underline-offset:6px}
+[data-sentence]:hover,[data-sentence].current{background:#f1f3f5}
+.proof>svg{pointer-events:none;position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.proof path{fill:none;stroke:var(--tone);stroke-width:1.15}
+.proof circle{fill:var(--tone)}
+.proof aside{position:relative}
+.note{position:absolute;width:100%;padding-left:13px;border-left:2px solid var(--tone);background:#fff}
+.note:focus{outline:none}
+.note:focus-visible{outline:2px solid #235a9a}
+.note-title{justify-content:space-between;width:100%;border:none;padding:0;gap:6px;text-align:left;font-size:16px;font-weight:600;color:var(--tone)}
+.note-title small{color:inherit;white-space:nowrap}
+.note p,.sheet p,blockquote,.issue b{font:18px/1.65 var(--kai);color:var(--tone,var(--ink));margin-bottom:8px}
+.issue+.issue{border-top:1px dashed var(--hair);padding-top:10px;margin-top:10px}
+blockquote{border-left:2px solid var(--hair);padding-left:14px;color:var(--ink);margin-block:14px}
+blockquote small{display:block;font:13px/1.8 sans-serif}
+.note .actions,.sheet .actions{gap:6px;margin-top:7px}
+.editor{width:100%}
+.editor textarea{width:100%;border:1px solid var(--hair);padding:10px;min-height:130px;resize:vertical}
+dialog{width:min(620px,92%);max-width:100%;max-height:85dvh;border:0;border-radius:6px;padding:0;overflow:auto;color:inherit;overscroll-behavior:contain}
+dialog::backdrop{background:#11141966}
+.dialog-body{padding:0 26px 26px;overflow-wrap:anywhere}
+dialog header{position:sticky;top:0;background:white;z-index:1;border-bottom:1px solid var(--hair);padding:10px 0}
+dialog h2{font-size:19px}
+dialog p{margin:14px 0}
+.claim{font:19px/1.8 var(--song)}
+.paper{border-top:1px solid var(--hair);margin-top:20px;padding-top:16px}
+.paper h3{font:700 19px/1.6 var(--song);margin:8px 0}
+.paper small{color:var(--green)}
+.progress{height:2px;overflow:hidden}
+.progress:after{content:"";display:block;background:var(--red);width:35%;height:100%;animation:read 2s ease-in-out infinite alternate}
+@keyframes read{to{transform:translateX(185%)}}
+@media(prefers-reduced-motion:reduce){.progress:after{animation:none;width:100%}}
+@media(max-width:800px){
+  main{width:calc(100% - 34px)}
+  .brand{font-size:19px;letter-spacing:0;gap:5px}
+  .brand svg{width:24px}
+  .mast{padding:8px 0;flex-wrap:wrap}
+  .mast button{padding:5px;font-size:13px;min-width:44px}
+  .toolbar{gap:12px}
+  .range{width:100%}
+  select{flex:1;max-width:none;width:0}
+  .start,.proof{display:block;padding:0}
+  .page{padding:16px 0 0}
+  .page textarea{min-height:40dvh;font-size:18px}
+  .guide{border-top:1px solid var(--hair);margin-top:22px;padding-top:20px}
+  .guide h2{margin-bottom:18px}
+  .proof>aside,.proof>svg{display:none}
+  .proof article{font-size:18px;line-height:2.55;padding-top:22px}
+  [data-sentence]{padding-block:12px}
+  [data-sentence][data-short]{display:inline-block;min-width:44px;text-indent:0;padding-block:0}
+  article h1{font-size:23px;margin-bottom:18px}
+  article h2{font-size:19px}
+  .summary{column-gap:12px}
+  .summary small{margin-left:0}
+  dialog{margin:auto 0 0;width:100%;border-radius:12px 12px 0 0;max-height:84dvh}
+  .dialog-body{padding:0 18px max(22px,env(safe-area-inset-bottom))}
+  .dialog-content{padding-bottom:12px}
+  .sheet h3{color:var(--tone);margin-bottom:12px}
+}
