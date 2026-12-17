@@ -20,7 +20,10 @@ export function EvidenceSearch({sentence,work,service,back,grant,choose,update,s
   const [tab,setTab]=useState(intelligent?"智能检索":service.access==="locked"?"手动录入":"关键词检索");
   const [auto,setAuto]=useState(start);
   const chosen=work.evidence.filter(e=>e.sentenceId===sentence.id && counts(e)).map(e=>e.paper.key);
-  const options=[...(intelligent?["智能检索"]:[]),"关键词检索","PDF 文献库","手动录入"];
+  const options=[
+    ...(intelligent?[{value:"智能检索",icon:"ai" as const}]:[]),
+    {value:"关键词检索",icon:"search"},{value:"PDF 文献库",icon:"pdf"},{value:"手动录入",icon:"edit"}
+  ] as const;
   return <section className="records discovery">
     <div className="query-intro">
       <Button variant="quiet" onClick={back}><Icon name="back" size={16}/>返回原句</Button>
@@ -28,9 +31,9 @@ export function EvidenceSearch({sentence,work,service,back,grant,choose,update,s
       <blockquote>{sentence.text}</blockquote>
     </div>
     <div className="results-pane">
-      <Choices className="inline-tabs" label="证据来源" value={tab} options={options.map(t=>({value:t,label:t}))}
+      <Choices className="inline-tabs" label="证据来源" value={tab} options={options.map(t=>({...t,label:t.value}))}
         choose={next=>{setAuto(false);setTab(next);}}/>
-      {tab==="PDF 文献库" ? <PdfLibrary sentence={sentence.text} choose={choose} chosen={chosen}/> :
+      {tab==="PDF 文献库" ? <PdfLibrary service={service} sentence={sentence.text} choose={choose} chosen={chosen}/> :
         service.access==="locked" && tab!=="手动录入" ?
         <AccessForm onGrant={grant}/> :
         tab==="智能检索" && intelligent ?

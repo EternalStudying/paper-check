@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, type ReactNode } from "react";
+import { useId, useRef, type ReactNode } from "react";
 import { Button as BaseButton } from "@base-ui/react/button";
 import { Toggle } from "@base-ui/react/toggle";
 import { ToggleGroup } from "@base-ui/react/toggle-group";
@@ -18,6 +18,23 @@ export function Button({variant="outline",className="",...props}:ButtonProps) {
   return <BaseButton {...props} className={`action ${variant} ${className}`.trim()}
     render={<motion.button whileTap={props.disabled || reduce ? undefined : {scale:0.97}}
       transition={{type:"spring",stiffness:560,damping:31,mass:0.6}}/>}/>;
+}
+
+type SearchFieldProps={
+  label:string;placeholder:string;value:string;change:(next:string)=>void;
+  disabled?:boolean;invalid?:boolean;limit?:number;clearLabel?:string;
+};
+export function SearchField({label,placeholder,value,change,disabled,invalid,limit=120,clearLabel="清空检索词"}:SearchFieldProps) {
+  const input=useRef<HTMLInputElement>(null);
+  return <div className="search-field">
+    <input ref={input} type="search" aria-label={label} placeholder={placeholder} value={value} disabled={disabled}
+      maxLength={limit} aria-invalid={invalid} onChange={e=>change(e.target.value)}
+      onKeyDown={e=>{
+        if(e.key==="Escape" && !e.nativeEvent.isComposing && value){e.preventDefault();change("");}
+      }}/>
+    {value && <Button type="button" variant="quiet" className="clear-search icon" disabled={disabled}
+      aria-label={clearLabel} onClick={()=>{change("");input.current?.focus();}}><Icon name="close" size={15}/></Button>}
+  </div>;
 }
 
 export function SelectionMark({group}:{group:string}) {

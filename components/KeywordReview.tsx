@@ -5,6 +5,7 @@ import { reviewEvidenceText } from "../lib/evidence-review.ts";
 import { AbstractPreview } from "./AbstractPreview.tsx";
 import { ClaimAssessment } from "./ClaimAssessment.tsx";
 import { Button } from "./Actions.tsx";
+import { Icon } from "./Icon.tsx";
 
 export function KeywordReview({sentence,hit,choose,chosen}:{
   sentence:string;hit:KeywordHit;chosen:boolean;choose:(paper:Paper,confirmed:boolean)=>void;
@@ -28,7 +29,7 @@ export function KeywordReview({sentence,hit,choose,chosen}:{
         numbers.length+" 项数据待核对"}
     </small>}
     <div className="actions">
-      <a target="_blank" rel="noopener noreferrer" href={p.url}>打开原文</a>
+      <a target="_blank" rel="noopener noreferrer" href={p.url}>打开原文<Icon name="outside" size={15}/></a>
       <Button onClick={()=>setOpen(!open)} aria-expanded={open}>{open?"收起核对":hit.preview?"看摘要并核对":"核对原句"}</Button>
       {chosen ? <b>已选用</b> : !open && !text && !page &&
         <Button onClick={confirm}>我读过了，它支持这句</Button>}
@@ -37,7 +38,7 @@ export function KeywordReview({sentence,hit,choose,chosen}:{
       {hit.preview ? <AbstractPreview abstract={hit.preview}/> : <small>文献库未提供摘要，可粘贴原文进行核对。</small>}
       {open && <ClaimAssessment sentence={sentence} source={text||hit.preview} scope={text?"所贴原文":"摘要范围"}/>}
       {points.length>0 && <details className="literal-review">
-        <summary>逐项查看原词与数值</summary>
+        <summary>逐项查看原词与数值<Icon name="down" size={15}/></summary>
         {!text && !hit.preview && <small>等待原文</small>}
         {points.map((point,i)=><div className="review-point" key={i}>
           <div><span>{point.label}</span>

@@ -24,14 +24,16 @@ export function ActionMenu({label,trigger,children,disabled,variant="more"}:Menu
 
 type PickerProps={
   label:string;value:string;items:{value:string;label:string}[];choose:(value:string)=>void;
-  disabled?:boolean;placeholder?:string;variant:"chapter"|"sentence";
+  disabled?:boolean;placeholder?:string;variant:"chapter"|"sentence"|"filter"|"scope"|"page";
 };
 
 export function ValuePicker({label,value,items,choose,disabled,placeholder,variant}:PickerProps) {
-  return <Select.Root items={items} value={value || null} disabled={disabled} modal={false}
+  const selected=items.some(item=>item.value===value)?value:null;
+  return <Select.Root items={items} value={selected} disabled={disabled} modal={false}
     onValueChange={next=>{if(next!==null)choose(next);}}>
-    <Select.Trigger className={"picker picker-"+variant} aria-label={label}>
+    <Select.Trigger type="button" className={"picker picker-"+variant} aria-label={label}>
       {variant==="chapter" && <Icon name="chapter" size={16}/>}
+      {variant==="scope" && <Icon name="book" size={16}/>}
       <Select.Value className="picker-value" placeholder={placeholder}/>
       <Icon name="down" size={16}/>
     </Select.Trigger>

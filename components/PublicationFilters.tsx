@@ -1,47 +1,57 @@
+import { useState, type ReactNode } from "react";
 import { emptyFilter, kinds, type PublicationForm } from "../lib/publications.ts";
+import { Button } from "./Actions.tsx";
+import { Icon } from "./Icon.tsx";
+import { Picker } from "./Popover.tsx";
+
+const periods=[
+  {value:"all",label:"不限年份"},
+  ...[3,5,10].map(n=>({value:String(n),label:"近 "+n+" 年"})),
+  {value:"custom",label:"自定义年份"},
+];
+const types=[{value:"all",label:"全部类型"},...Object.entries(kinds).map(([value,label])=>({value,label}))];
+const orders=[{value:"match",label:"相关度优先"},{value:"new",label:"最新优先"}];
 
 type Props={
   value:PublicationForm; change:(value:PublicationForm)=>void;
   disabled:boolean;invalid:boolean;newest:boolean;sort:(newest:boolean)=>void;
+  children:ReactNode;hasField:boolean;clearField:()=>void;
 };
-export function PublicationFilters({value,change,disabled,invalid,newest,sort}:Props) {
-  const year=new Date().getFullYear();
-  const recent=([3,5,10].find(n=>value.from===String(year-n+1) && value.to===String(year)))||0;
-  const period=recent?String(recent):value.from || value.to?"custom":"";
+export function PublicationFilters({value,change,disabled,invalid,newest,sort,children,hasField,clearField}:Props) {
+  const [period,setPeriod]=useState("all");
+  function selectPeriod(next:string){
+    setPeriod(next);
+    if(next==="custom")return;
+    const year=new Date().getFullYear();
+    change({...value,from:next==="all"?"":String(year-Number(next)+1),to:next==="all"?"":String(year)});
+  }
+  const reset=period!=="all" || value.kind || newest || hasField;
   return <fieldset className="publication-filters" disabled={disabled} aria-label="文献筛选">
     <div className="publication-controls">
-      <label>发表年份
-        <select value={period} onChange={e=>{
-          const n=e.target.value;
-          if(n==="custom")return;
-          change({...value,from:n?String(year-Number(n)+1):"",to:n?String(year):""});
-        }}>
-          <option value="">不限年份</option>
-          {[3,5,10].map(n=><option key={n} value={n}>近 {n} 年</option>)}
-          {period==="custom" && <option value="custom">自定义</option>}
-        </select>
-      </label>
-      <div className="year-bounds">
+      {children}
+      <div><span>发表年份</span>
+        <Picker label="发表年份" variant="filter" value={period} items={periods} disabled={disabled} choose={selectPeriod}/>
+      </div>
+      <div><span>文献类型</span>
+        <Picker label="文献类型" variant="filter" value={value.kind||"all"} disabled={disabled} items={types}
+          choose={next=>change({...value,kind:next==="all"?"":next})}/>
+      </div>
+      <div><span>排序</span>
+        <Picker label="排序" variant="filter" value={newest?"new":"match"} items={orders} disabled={disabled}
+          choose={next=>sort(next==="new")}/>
+      </div>
+    </div>
+    {reset && <div className="filter-adjust">
+      {period==="custom" && <div className="year-bounds">
         <input type="text" inputMode="numeric" aria-label="起始年份" placeholder="起始年" maxLength={4}
           value={value.from} aria-invalid={invalid} onChange={e=>change({...value,from:e.target.value})}/>
         <span>至</span>
         <input type="text" inputMode="numeric" aria-label="结束年份" placeholder="结束年" maxLength={4}
           value={value.to} aria-invalid={invalid} onChange={e=>change({...value,to:e.target.value})}/>
-      </div>
-      <label>文献类型
-        <select value={value.kind} onChange={e=>change({...value,kind:e.target.value})}>
-          <option value="">全部类型</option>
-          {Object.entries(kinds).map(([key,name])=><option key={key} value={key}>{name}</option>)}
-        </select>
-      </label>
-      <label>排序
-        <select value={newest?"new":"match"} onChange={e=>sort(e.target.value==="new")}>
-          <option value="match">相关度优先</option><option value="new">最新优先</option>
-        </select>
-      </label>
-      <button type="button" className="text-button" disabled={!period && !value.kind && !newest}
-        onClick={()=>{change(emptyFilter);sort(false);}}>重置筛选</button>
-    </div>
-    {invalid && <small role="alert">请填写四位年份，起始年不能晚于结束年。单侧可留空。</small>}
+      </div>}
+      <Button type="button" variant="quiet" disabled={disabled}
+        onClick={()=>{setPeriod("all");change(emptyFilter);sort(false);clearField();}}><Icon name="reset" size={14}/>重置筛选</Button>
+    </div>}
+    {invalid && <small role="alert">年份请填四位数字，起始年不能晚于结束年。可只填一端。</small>}
   </fieldset>;
 }

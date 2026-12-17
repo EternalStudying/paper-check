@@ -2,10 +2,11 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "./Actions.tsx";
+import { Picker } from "./Popover.tsx";
 import { Icon } from "./Icon.tsx";
 import { ClaimAssessment } from "./ClaimAssessment.tsx";
 import { findSpans, passage, pdfEvidence, type PdfEntry, type Span } from "../lib/pdf-index.ts";
-import { getPdf, pdfError, saveCitation } from "../lib/pdf-store.ts";
+import { pdfError, type PdfStore } from "../lib/pdf-store.ts";
 import { manualReference } from "../lib/local.ts";
 import type { Paper } from "../lib/types.ts";
 
@@ -19,34 +20,36 @@ export function Highlight({text,spans,focus}:{text:string;spans:Span[];focus?:nu
   return <>{parts}{text.slice(next)}</>;
 }
 
-export function PdfOriginal({entry,page}:{entry:PdfEntry;page:number}){
+function PdfOriginal({store,entry,page}:{store:PdfStore;entry:PdfEntry;page:number}){
   const [url,setUrl]=useState("");
   const [error,setError]=useState("");
   useEffect(()=>{
     let active=true,link="";
-    getPdf(entry.id).then(file=>{
+    store.getPdf(entry.id).then(file=>{
       if(!active)return;
       if(!file){setError("本机副本已移除。");return;}
       link=URL.createObjectURL(file);
       setUrl(link);
     }).catch(e=>{if(active)setError(pdfError(e));});
     return ()=>{active=false;if(link)URL.revokeObjectURL(link);};
-  },[entry.id]);
+  },[entry.id,store]);
   if(!url)return <small>{error || "读取中…"}</small>;
   return <>
-    <a href={url+"#page="+page} target="_blank" rel="noopener noreferrer">打开原件 · 第 {page} 页<Icon name="outside" size={14}/></a>
-    <a href={url} download={entry.name}>下载副本</a>
+    <a href={url+"#page="+page} target="_blank" rel="noopener noreferrer" aria-label={"打开原件 · 第 "+page+" 页"}>
+      打开原件<span>· 第 {page} 页</span><Icon name="outside" size={15}/></a>
+    <a href={url} download={entry.name} aria-label="下载副本" title="下载副本">
+      <Icon name="download" size={15}/><span>下载副本</span></a>
   </>;
 }
 
-function PageImage({id,page}:{id:string;page:number}){
+function PageImage({store,id,page}:{store:PdfStore;id:string;page:number}){
   const canvas=useRef<HTMLCanvasElement>(null);
   const [message,setMessage]=useState("正在加载原页…");
   useEffect(()=>{
     let active=true;
     let cancel:(()=>void)|undefined;
     async function run(){
-      const file=await getPdf(id);
+      const file=await store.getPdf(id);
       if(!file || !active)throw new Error();
       const {getDocumentProxy}=await import("unpdf");
       const doc=await getDocumentProxy(new Uint8Array(await file.arrayBuffer()),{verbosity:0});
@@ -66,17 +69,17 @@ function PageImage({id,page}:{id:string;page:number}){
     }
     run().catch(()=>{if(active)setMessage("无法预览这一页，请打开 PDF 原件。");});
     return ()=>{active=false;cancel?.();};
-  },[id,page]);
+  },[id,page,store]);
   return <div className="pdf-image">{message && <small role="status">{message}</small>}
     <canvas ref={canvas} hidden={!!message} aria-label={"PDF 原页 "+page}/></div>;
 }
 
 type Props={
-  entry:PdfEntry;pages:string[];first:number;position?:number;highlight?:Span;groups:string[][];
+  store:PdfStore;entry:PdfEntry;pages:string[];first:number;position?:number;highlight?:Span;groups:string[][];
   sentence?:string;choose?:(paper:Paper,confirmed:boolean)=>void;chosen:boolean;
   back:()=>void;saved:(entry:PdfEntry)=>void;
 };
-export function PdfReader({entry,pages,first,position,highlight,groups,sentence,choose,chosen,back,saved}:Props){
+export function PdfReader({store,entry,pages,first,position,highlight,groups,sentence,choose,chosen,back,saved}:Props){
   const [page,setPage]=useState(first);
   const [image,setImage]=useState(false);
   const [citation,setCitation]=useState(entry.citation);
@@ -123,7 +126,7 @@ export function PdfReader({entry,pages,first,position,highlight,groups,sentence,
       const offset=selectedOffset??text.lastIndexOf(quote.trim(),focus??0);
       const paper=use?pdfEvidence(entry,pages,page,quote,citation,offset):manualReference(citation);
       const line=paper.citation!;
-      await saveCitation(entry,line,paper.title);
+      await store.saveCitation(entry,line,paper.title);
       saved({...entry,citation:line,title:paper.title});
       setCitation(line);
       if(use)choose?.(paper,true);
@@ -132,31 +135,35 @@ export function PdfReader({entry,pages,first,position,highlight,groups,sentence,
     finally{setBusy(false);}
   }
   return <section className="paper pdf-reader">
-    <button className="text-button" onClick={back}><Icon name="back" size={15}/> 返回列表</button>
+    <Button variant="quiet" className="pdf-back" onClick={back}><Icon name="back" size={15}/>返回列表</Button>
     <h3>{entry.title}</h3>
     <div className="pdf-pagebar">
-      <Button disabled={page===1} onClick={()=>go(page-1)} aria-label="上一页"><Icon name="prev"/></Button>
-      <select aria-label="定位 PDF 页码" value={page} onChange={e=>go(Number(e.target.value))}>
-        {pages.map((_,i)=><option value={i+1} key={i}>第 {i+1} / {pages.length} 页</option>)}
-      </select>
-      <Button disabled={page===pages.length} onClick={()=>go(page+1)} aria-label="下一页"><Icon name="next"/></Button>
-      <button className="text-button" onClick={()=>setImage(!image)} aria-expanded={image}>{image?"收起原页":"预览原页"}</button>
+      <div className="chapters">
+        <Button variant="quiet" disabled={page===1} onClick={()=>go(page-1)} aria-label="上一页"><Icon name="prev"/></Button>
+        <Picker label="定位 PDF 页码" variant="page" value={String(page)} choose={next=>go(Number(next))}
+          items={pages.map((_,i)=>({value:String(i+1),label:"第 "+(i+1)+" / "+pages.length+" 页"}))}/>
+        <Button variant="quiet" disabled={page===pages.length} onClick={()=>go(page+1)} aria-label="下一页"><Icon name="next"/></Button>
+      </div>
+      <Button variant="quiet" className="pdf-preview" onClick={()=>setImage(!image)} aria-expanded={image}>
+        <Icon name="preview" size={17}/>{image?"收起原页":"预览原页"}</Button>
     </div>
-    {image && <PageImage key={page} id={entry.id} page={page}/>}
-    <div className="pdf-plaintext" ref={content} tabIndex={0} aria-label="本页文字">
+    {image && <PageImage store={store} key={page} id={entry.id} page={page}/>}
+    <div className="pdf-plaintext" ref={content} tabIndex={0} role="region" aria-label="本页文字">
       {text?<Highlight text={text} spans={spans} focus={focus}/>:<small>此页没有可提取文字，请预览原页。</small>}
     </div>
-    <div className="actions">
+    <div className="actions pdf-links">
       {highlight && page===first && <small>已高亮引用的原文</small>}
-      {!highlight && !!spans.length && <button className="text-button" onClick={()=>setIndex((index+1)%spans.length)}>
-        {index+1} / {spans.length} 处 · 下一处</button>}
-      <PdfOriginal entry={entry} page={page}/>
+      {!highlight && !!spans.length && <Button variant="quiet" className="pdf-next"
+        disabled={spans.length===1} onClick={()=>setIndex((index+1)%spans.length)}>
+        {index+1} / {spans.length} 处{spans.length>1 && <> · 下一处<Icon name="next" size={14}/></>}</Button>}
+      <PdfOriginal store={store} entry={entry} page={page}/>
     </div>
     {choose && !chosen && <>
       <div className="pdf-pick">
         <strong>摘录第 {page} 页</strong>
-        <button className="text-button" onMouseDown={e=>e.preventDefault()} onClick={extract}>摘录选中文字</button>
-        {focus!==undefined && <button className="text-button" onClick={()=>{setSelectedOffset(undefined);setQuote(passage(text,focus));setError("");}}>摘录当前命中句</button>}
+        <Button variant="quiet" onMouseDown={e=>e.preventDefault()} onClick={extract}><Icon name="quote" size={15}/>摘录选中文字</Button>
+        {focus!==undefined && <Button variant="quiet" onClick={()=>{setSelectedOffset(undefined);setQuote(passage(text,focus));setError("");}}>
+          <Icon name="review" size={15}/>摘录当前命中句</Button>}
       </div>
       <textarea rows={3} maxLength={1000} value={quote} aria-label="PDF 原文摘录" placeholder="可直接粘贴本页的连续原文。换页会重新选取摘录。"
         onChange={e=>{setSelectedOffset(undefined);setQuote(e.target.value);setError("");}}/>
@@ -172,7 +179,8 @@ export function PdfReader({entry,pages,first,position,highlight,groups,sentence,
     {notice && <p role="status">{notice}</p>}
     {error && <p role="alert" className="pdf-error">{error}</p>}
     <div className="actions">
-      <Button disabled={busy||!citation.trim()} onClick={()=>submit(false)}>保存题录</Button>
+      <Button variant={choose&&!chosen?"outline":"primary"} disabled={busy||!citation.trim()} onClick={()=>submit(false)}>
+        <Icon name="check" size={16}/>保存题录</Button>
       {choose && !chosen && <Button variant="primary" disabled={busy||!quote.trim()||!text.includes(quote.trim())||!citation.trim()}
         onClick={()=>submit(true)}>确认支持并引用</Button>}
     </div>

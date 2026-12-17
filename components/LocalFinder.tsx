@@ -1,4 +1,4 @@
-import { Button } from "./Actions.tsx";
+import { Button, Choices, SearchField } from "./Actions.tsx";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PublicationFilters } from "./PublicationFilters.tsx";
 import { emptyFilter, filtersFromForm, matchesPublication, publicationLabel, type PublicationForm } from "../lib/publications.ts";
@@ -19,9 +19,10 @@ type Props = {
 
 export function LocalFinder({manual,choose,chosen,sentence,lastField,rememberField}:Props) {
   const [term,setTerm] = useState("");
-  const [semantic,setSemantic]=useState(false);
+  const [mode,setMode]=useState<"keywords"|"exact"|"semantic">("keywords");
+  const exact=mode==="exact";
+  const semantic=mode==="semantic";
   const [applied,setApplied]=useState(false);
-  const [exact,setExact] = useState(false);
   const [field,setField] = useState("");
   const [citation,setCitation] = useState("");
   const [quote,setQuote] = useState("");
@@ -77,36 +78,38 @@ export function LocalFinder({manual,choose,chosen,sentence,lastField,rememberFie
   }
   return <div className="finder-results">
     <div hidden={manual}>
-    <form className="keyword-search" onSubmit={e=>{e.preventDefault();void search();}}>
-      <label>按关键词查文献
-        <input type="search" placeholder="输入关键词或研究问题" maxLength={120} value={term} onChange={e=>{reset();setTerm(e.target.value);}}/>
-      </label>
-      <label>限定领域（选填）
-        <input type="search" placeholder="如 混凝土、心理学" maxLength={48} value={field} onChange={e=>{reset();setField(e.target.value);}}/>
-      </label>
-      {busy ? <Button key="stop" type="button" onClick={reset}>停止查询</Button> :
-        <Button key="submit" type="submit" variant="primary" disabled={!valid || !filters}><Icon name="search" size={16}/>联网查询</Button>}
-      <div className="query-suggestions">
-        <label className="exact-query"><input type="checkbox" checked={semantic}
-          onChange={e=>{reset();setSemantic(e.target.checked);if(e.target.checked)setExact(false);}}/>AI 语义检索</label>
-        <label className="exact-query"><input type="checkbox" checked={exact}
-          onChange={e=>{reset();setExact(e.target.checked);if(e.target.checked)setSemantic(false);}}/>精确短语</label>
-        {recommended && <button type="button" onClick={()=>{reset();setField(recommended);}}
-          title="当前仅优先排序，点击后限定领域">限定为{recommended}</button>}
-        {!field.trim() && lastField && lastField!==recommended &&
-          <button type="button" onClick={()=>{reset();setField(lastField);}}>上次 · {lastField}</button>}
-        {context.length>0 && <>
-        <span>原句相关词</span>
-        {context.slice(0,5).map(t=><button key={t} type="button" disabled={term.length+t.length+1>120}
-          title={"加入检索词 "+t} onClick={()=>{reset();setTerm([term.trim(),t].filter(Boolean).join(" "));}}>＋{t}</button>)}
-        </>}
+    <form className="keyword-search window" onSubmit={e=>{e.preventDefault();void search();}}>
+      <Choices className="mode-switch search-modes" label="匹配方式" value={mode}
+        options={[{value:"keywords",label:"常规匹配",icon:"terms"},{value:"exact",label:"精确短语",icon:"quote"},
+          {value:"semantic",label:"AI 语义检索",icon:"ai"}]}
+        choose={next=>{if(next!==mode){reset();setMode(next);}}}/>
+      <div className="search-row">
+        <SearchField label="按关键词查文献" placeholder={exact?"输入完整短语":"输入关键词或研究问题"}
+          value={term} change={next=>{reset();setTerm(next);}}/>
+        {busy ? <Button key="stop" type="button" onClick={reset}><Icon name="close" size={16}/>停止查询</Button> :
+          <Button key="submit" type="submit" variant="primary" disabled={!valid || !filters}><Icon name="search" size={16}/>联网查询</Button>}
       </div>
+      {(recommended || (!field && lastField) || context.length>0) && <div className="query-suggestions">
+        {recommended && <Button type="button" onClick={()=>{reset();setField(recommended);}}>
+          <Icon name="plus" size={14}/>限定为{recommended}</Button>}
+        {!field.trim() && lastField && lastField!==recommended &&
+          <Button type="button" onClick={()=>{reset();setField(lastField);}}><Icon name="history" size={14}/>{lastField}</Button>}
+        {context.slice(0,5).map(t=><Button key={t} type="button" disabled={term.length+t.length+1>120}
+          title={"加入检索词 "+t} onClick={()=>{reset();setTerm([term.trim(),t].filter(Boolean).join(" "));}}>
+          <Icon name="plus" size={14}/>{t}</Button>)}
+      </div>}
       <PublicationFilters value={filter} disabled={busy} change={adjust} invalid={!filters} newest={newest}
-        sort={n=>{setNewest(n);setLimit(8);setPartial(false);}}/>
-      <small>{valid ? <>{exact?"不扩展词，按短语匹配 ":"将查询 "} <b>{plan.queries.join(" / ")}</b>{plan.materialCondition && plan.queries.some(q=>q.includes("prewetting")) && "（预湿为对照检索词）"}</> :
-        field.trim() && norm(field).length<2 ? "领域至少填写两个字。" : "可用空格分隔多个关键词。填写领域后，只保留题名或摘要符合的文献。"}
-        <br/>{recommended && <>本机优先显示{recommended}相关文献，点选后才限定领域。<br/></>}
-        仅向 Crossref 和 OpenAlex 提交检索词和所选的年份、类型条件。{semantic?"原句会交给本站离线模型比较语义，桌面版在本机处理。":"原句和摘录在浏览器内核对。"}</small>
+        sort={n=>{setNewest(n);setLimit(8);setPartial(false);}} hasField={!!field} clearField={()=>{if(field){reset();setField("");}}}>
+        <div><span>限定领域</span>
+          <SearchField label="限定领域" clearLabel="清空领域" placeholder="不限领域" limit={48} value={field} disabled={busy}
+            invalid={!!field.trim() && norm(field).length<2} change={next=>{reset();setField(next);}}/>
+        </div>
+      </PublicationFilters>
+      {field.trim() && norm(field).length<2 && <small role="alert">领域至少填写两个字。</small>}
+      {valid && <div className="query-preview"><span>{exact?"精确查询":"检索词"}</span>
+        <b>{plan.queries.join(" / ")}{plan.materialCondition && plan.queries.some(q=>q.includes("prewetting")) && "（预湿为对照检索词）"}</b>
+      </div>}
+      {semantic && <small className="semantic-notice">本站离线模型会接收原句。Crossref 和 OpenAlex 只接收检索词与筛选条件。</small>}
     </form>
     <p role="status">{message || (searched && filters && (complete.length ?
       (applied?"已按语义与关键词排序 · ":"")+complete.length+" 篇候选 · 请阅读原文核对结论" :
@@ -136,7 +139,7 @@ export function LocalFinder({manual,choose,chosen,sentence,lastField,rememberFie
         {partial?"收起部分匹配":"另看 "+(filtered.length-complete.length)+" 篇部分匹配"}</Button>}
     </div>
     </div>
-    <form hidden={!manual} className="manual-entry" onSubmit={e=>{
+    <form hidden={!manual} className="manual-entry window" onSubmit={e=>{
       e.preventDefault();
       try { choose(manualPaper(citation,quote),true); } catch(err) {setError(explain(err));}
     }}>

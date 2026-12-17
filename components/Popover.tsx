@@ -13,8 +13,9 @@ export function Popover(props:ComponentProps<typeof ActionMenu>) {
 }
 
 export function Picker(props:ComponentProps<typeof ValuePicker>) {
-  const fallback=<button className={"picker picker-"+props.variant} aria-label={props.label} disabled aria-busy="true">
+  const fallback=<button type="button" className={"picker picker-"+props.variant} disabled aria-busy="true">
     {props.variant==="chapter" && <Icon name="chapter" size={16}/>}
+    {props.variant==="scope" && <Icon name="book" size={16}/>}
     <span className="picker-value">{props.items.find(item=>item.value===props.value)?.label??props.placeholder}</span>
     <Icon name="down" size={16}/>
   </button>;

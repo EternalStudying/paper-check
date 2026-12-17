@@ -3,7 +3,7 @@ import {
   ChevronLeft, ChevronRight, CircleAlert, ClipboardCheck, CopyPlus, Download, Ellipsis, FileCode2,
   FilePenLine, Files, FileText, FileUp, FolderOpen, Highlighter, History, LaptopMinimalCheck, Link2,
   ListChecks, ListTree, LoaderCircle, LockKeyhole, Maximize2, Minimize2, PenLine, Plus, Redo2, Search,
-  Sparkles, Trash2, Undo2, X,
+  Sparkles, Trash2, Undo2, X, RotateCcw, LibraryBig, ScanEye, Quote, Languages, TextSearch,
 } from "lucide-react";
 
 const icons = {
@@ -15,6 +15,7 @@ const icons = {
   down: ChevronDown, right: ArrowRight, lock: LockKeyhole, close: X,
   clear: Trash2, edit: PenLine, copy: CopyPlus, chapter: ListTree, review: Highlighter,
   manuscript: FilePenLine, sources: ClipboardCheck, withdraw: BookMinus,
+  reset: RotateCcw, pdf: LibraryBig, preview: ScanEye, quote: Quote, translate: Languages, terms: TextSearch,
 };
 
 export type IconName = keyof typeof icons;

@@ -160,7 +160,7 @@ main::before {
 .paper-head, .toolbar { gap: 12px; padding: 16px 26px }
 .paper-head { padding: 18px var(--inset) 10px }
 .paper-head h2 { padding-left: 33px; margin-right: auto; font: 700 19px/1.5 var(--title); letter-spacing: .05em }
-.paper-head h2::before {
+.paper-head h2::before, .pdf-import.empty::before {
   content: "";
   position: absolute;
   left: var(--inset);
@@ -280,8 +280,8 @@ main::before {
 .example > div:first-child p { text-wrap: balance }
 .example small { display: block; margin-bottom: 10px; font: 600 14px/1.6 -apple-system, "PingFang SC", sans-serif; letter-spacing: .06em; color: var(--accent) }
 .example p + p { margin-top: 6px }
-mark { position: relative; white-space: nowrap; color: inherit; background: none }
-mark::after {
+.example mark { position: relative; white-space: nowrap; color: inherit; background: none }
+.example mark::after {
   content: "";
   position: absolute;
   inset: auto -4% -3px;
@@ -501,7 +501,7 @@ textarea:not(.draft) { min-height: 110px; resize: vertical }
   .intro-block::after { inset-block: 5% }
   .intro { margin-top: 16px }
   .paper-head { padding-block: 14px 7px }
-  .paper-head h2::before { height: 44px }
+  .paper-head h2::before, .pdf-import.empty::before { height: 44px }
   .draft { --rule: 35px; margin-bottom: 10px }
   .draft:not(:placeholder-shown) { min-height: calc(5 * var(--rule)) }
   .home .toolbar { padding-block: 10px 16px }
@@ -543,7 +543,7 @@ textarea:not(.draft) { min-height: 110px; resize: vertical }
   .home .window { --inset: 16px }
   .paper-head { padding-block: 10px 6px; gap: 6px }
   .paper-head h2 { font-size: 16px; padding-left: 21px; letter-spacing: 0 }
-  .paper-head h2::before { width: 13px; height: 39px }
+  .paper-head h2::before, .pdf-import.empty::before { width: 13px; height: 39px }
   .paper-head button, .paper-head .file { font-size: 13px; padding-inline: 8px; gap: 5px; min-height: 40px }
   .draft { --rule: 33px; margin-bottom: 4px }
   .home .toolbar { padding-block: 12px 15px; gap: 8px }

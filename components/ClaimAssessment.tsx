@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { analyzeClaim } from "../lib/claim-analysis.ts";
+import { Icon } from "./Icon.tsx";
 
 export function ClaimAssessment({sentence,source,scope}:{sentence:string;source:string;scope:string}){
   const {summary,findings,missing}=useMemo(()=>analyzeClaim(sentence,source),[sentence,source]);
@@ -14,7 +15,7 @@ export function ClaimAssessment({sentence,source,scope}:{sentence:string;source:
     {findings.map((item,index)=><div className="claim-finding" key={index} data-state={item.state}>
       <b>{item.label}</b>
       <span>{item.note}</span>
-      {item.quote && <details><summary>查看对应原文</summary><p>{item.quote}</p></details>}
+      {item.quote && <details><summary>查看对应原文<Icon name="down" size={14}/></summary><p>{item.quote}</p></details>}
     </div>)}
     <small>按同一分句内的指标、方向和数据比对。未提及不代表反对，选用前请核实原文。</small>
   </div>;

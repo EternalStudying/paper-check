@@ -1,3 +1,4 @@
+import { testPdf } from "./pdf-fixture.mjs";
 import axe from "axe-core";
 import { chromium, firefox, webkit } from "playwright";
 import { createServer } from "node:http";
@@ -97,6 +98,8 @@ async function page(width,reducedMotion="reduce") {
   });
   await p.goto(url,{waitUntil:"domcontentloaded"});
   await p.locator(".draft:not([readonly])").waitFor();
+  await p.waitForLoadState("load");
+  await p.evaluate(()=>document.fonts.ready);
   return p;
 }
 async function action(width,fn,reducedMotion="reduce") {
@@ -375,6 +378,7 @@ async function onlineFlow(p) {
 }
 async function libraryFlow(p){
   await p.locator(".draft").fill("第一篇稿件\n样本扩大导致普遍变化。");
+  await p.waitForURL(/#paper\//);
   const first=p.url();
   assert.match(first,/#paper\//);
   await p.locator("input[type=file]").setInputFiles({name:"第二份.txt",mimeType:"text/plain",buffer:Buffer.from("另一句。")});
@@ -399,6 +403,7 @@ async function backupFlow(p) {
   await p.evaluate(data=>localStorage.setItem("argument-compiler-v1",JSON.stringify(data)),legacy);
   await p.reload();
   await p.locator(".mode-switch button:enabled").first().waitFor();
+  await p.evaluate(()=>document.fonts.ready);
   await link(p,"我的稿件");
   await p.locator(".works li").waitFor();
   assert.equal(await p.evaluate(()=>localStorage.getItem("argument-compiler-v1")),null);
@@ -511,6 +516,11 @@ async function denseFlow(p){
 async function reloadFlow(p){
   for(let i=0;i<6;i++) {
     const text="刷新中的稿件\n版本"+i+"。";
+    // 先加载本轮文字对应的字体分片，再输入并立即刷新，不为稿件写入额外等待。
+    await p.evaluate(async text=>{
+      await document.fonts.load('17px "Noto Serif SC"',text);
+      await document.fonts.ready;
+    },text);
     await p.locator(".draft:not([readonly])").fill(text);
     await p.reload();
     await p.locator(".draft:not([readonly])").waitFor();
@@ -519,6 +529,7 @@ async function reloadFlow(p){
   }
   // 模拟页面销毁时 IndexedDB 尚未提交，刷新时另一窗口已有较新版本。
   await p.evaluate(async()=>{
+    await document.fonts.ready;
     const record=await new Promise((resolve,reject)=>{
       const req=indexedDB.open("paper-check");
       req.onsuccess=()=>{
@@ -556,6 +567,9 @@ async function auditFlow(p) {
   await click(p,"因果跳跃 1");
   await audit("批注");
   await click(p,"找证据");
+  await click(p,"PDF 文献库");
+  await p.locator(".pdf-upload input:enabled").waitFor({state:"attached"});
+  await audit("文献库导入");
   await click(p,"手动录入");
   await audit("录入");
   await click(p,"撤证");
@@ -573,6 +587,82 @@ async function auditFlow(p) {
   await link(p,"数据与隐私");
   await p.locator(".privacy-copy").waitFor();
   await audit("隐私");
+}
+
+async function keywordFlow(p) {
+  const submitted=[];
+  p.on("request",req=>{if(req.method()==="POST")submitted.push(req.postDataJSON());});
+  await p.locator(".draft").fill("预湿陶粒的自收缩降低了42.6%，抗压强度提高了23.2%。");
+  await click(p,"编译论证");
+  await p.locator("[data-sentence]").first().click();
+  await click(p,"找证据");
+  const term=p.getByLabel("按关键词查文献");
+  await term.fill("可清空的检索词");
+  await click(p,"清空检索词");
+  assert.equal(await term.inputValue(),"");
+  assert.ok(await term.evaluate(el=>el===document.activeElement));
+  await term.fill("预湿陶粒如何影响混凝土的抗压强度？");
+  const picker=name=>p.getByRole("combobox",{name,exact:true});
+  const choose=async(name,option)=>{
+    const activate=el=>p.viewportSize().width<500 && engine!=="firefox"?el.tap():el.click();
+    await activate(picker(name));
+    await activate(p.getByRole("option",{name:option,exact:true}));
+    await p.getByRole("listbox").waitFor({state:"hidden"});
+    assert.equal(await picker(name).innerText(),option);
+  };
+  await picker("排序").waitFor();
+  assert.equal(await p.locator("select").count(),0);
+  const center=el=>el.y+el.height/2;
+  assert.ok(Math.abs(center(await term.boundingBox())-center(await button(p,"清空检索词").boundingBox()))<2);
+  await size(p,"检索筛选");
+  await screen(p,"keywords",true);
+  await click(p,"AI 语义检索");
+  await click(p,"精确短语");
+  assert.equal(await button(p,"精确短语").getAttribute("aria-pressed"),"true");
+  assert.equal(await button(p,"AI 语义检索").getAttribute("aria-pressed"),"false");
+  await choose("发表年份","近 3 年");
+  await choose("发表年份","自定义年份");
+  await p.getByLabel("结束年份").fill("2022");
+  await p.getByLabel("起始年份").fill("2023");
+  assert.ok(await button(p,"联网查询").isDisabled());
+  await p.getByLabel("起始年份").fill("2020");
+  await choose("文献类型","会议论文");
+  await picker("排序").press("ArrowDown");
+  await p.locator('[role="option"]:focus').waitFor();
+  await p.keyboard.press("End");
+  await p.locator('[role="option"]:focus').filter({hasText:"最新优先"}).waitFor();
+  await p.keyboard.press("Enter");
+  await p.getByRole("listbox").waitFor({state:"hidden"});
+  assert.equal(await picker("排序").innerText(),"最新优先");
+  await size(p,"年份范围");
+  await screen(p,"filters",true);
+  if(p.viewportSize().width===1300){
+    for(const width of widths){
+      await p.setViewportSize({width,height:810});
+      await size(p,"自定义筛选");
+    }
+    await p.setViewportSize({width:1300,height:900});
+    console.log("✓",engine,"自定义筛选",widths.length);
+  }
+  assert.deepEqual(submitted,[]);
+  await click(p,"联网查询");
+  await button(p,"停止查询").waitFor({state:"detached"});
+  assert.deepEqual(submitted[0].filters,{from:"2020",to:"2022",kind:"conference"});
+  assert.equal(submitted[0].exact,true);
+  assert.ok(!("claim" in submitted[0]));
+  await click(p,"重置筛选");
+  assert.equal(await picker("发表年份").innerText(),"不限年份");
+  assert.equal(await picker("文献类型").innerText(),"全部类型");
+  assert.equal(await picker("排序").innerText(),"相关度优先");
+  await term.fill("时间控制");
+  await click(p,"AI 语义检索");
+  await click(p,"联网查询");
+  await button(p,"我读过了，它支持这句").waitFor();
+  assert.match(submitted[1].claim,/42\.6%/);
+  assert.equal(submitted[1].semantic,true);
+  await click(p,"看摘要并核对");
+  await size(p,"核对摘录");
+  await screen(p,"review-abstract",true);
 }
 
 async function keylessFlow(p) {
@@ -594,9 +684,14 @@ async function keylessFlow(p) {
   await button(p,"我读过了，它支持这句").waitFor();
   await click(p,"我读过了，它支持这句");
   await p.locator("article sup").first().waitFor();
+  // 让校阅页完成字体和延迟菜单加载，避免刷新中断请求被记录为资源错误。
+  await p.locator(".export > button:enabled").waitFor();
+  await p.evaluate(()=>document.fonts.ready);
   await p.reload();
   await p.locator("article sup").first().waitFor();
   assert.deepEqual(calls,["/api/search"]);
+  await p.locator(".export > button:enabled").waitFor();
+  await p.evaluate(()=>document.fonts.ready);
   await p.route("**/api/status",r=>r.fulfill({status:503,json:{mode:"local"}}));
   await p.reload();
   await p.getByText("联网服务暂不可用").waitFor();
@@ -608,19 +703,6 @@ async function keylessFlow(p) {
   await p.locator("article sup").first().waitFor();
 }
 
-// 最小的可复制文字 PDF。只用本地生成的题名，检查浏览器解析和逐页传输。
-function testPdf(title){
-  const stream="BT /F1 12 Tf 50 780 Td ("+title+") Tj ET";
-  const objects=["<</Type/Catalog/Pages 2 0 R>>","<</Type/Pages/Kids[3 0 R]/Count 1>>",
-    "<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Resources<</Font<</F1 4 0 R>>>>/Contents 5 0 R>>",
-    "<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>","<</Length "+stream.length+">>\nstream\n"+stream+"\nendstream"];
-  let data="%PDF-1.4\n",xref="xref\n0 6\n0000000000 65535 f \n";
-  objects.forEach((object,i)=>{
-    xref+=String(data.length).padStart(10,"0")+" 00000 n \n";
-    data+=(i+1)+" 0 obj\n"+object+"\nendobj\n";
-  });
-  return Buffer.from(data+xref+"trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n"+data.length+"\n%%EOF\n");
-}
 async function pdfFlow(p) {
   const title="Working time of delivery workers";
   await unlock(p);
@@ -641,8 +723,8 @@ async function pdfFlow(p) {
   await p.locator("article sup").first().waitFor();
 }
 
+const widths=[320,340,355,360,370,375,380,381,390,412,430,475,480,500,600,610,611,650,670,671,720,768,800,801,860,920,1024,1100,1200,1366,1440,1920,2560];
 async function sweep(p) {
-  const widths=[320,340,355,360,370,375,380,381,390,412,430,475,480,500,600,610,611,650,670,671,720,768,800,801,860,920,1024,1100,1200,1366,1440,1920,2560];
   for(const step of ["初稿","长文","校阅","展开","导出","检索","编辑","稿件库"]){
     if(step==="长文")await p.locator(".draft").fill(sample);
     if(step==="校阅"){await click(p,"编译本节");await p.locator(".proof").waitFor();}
@@ -665,11 +747,16 @@ try {
     [810,recoveryFlow],[960,conflictFlow],[970,reloadFlow],[1070,denseFlow],[1180,sweep],[1090,pdfFlow],
     ...(engine==="chromium"?[[1190,auditFlow],[412,auditFlow]]:[])];
   const selected=process.argv.slice(3).map(Number);
-  const results=await Promise.allSettled(jobs.filter(([w])=>!selected.length||selected.includes(w)).map(args=>action(...args)));
-  if(!selected.length || selected.includes(414)){
+  // 限制同时加载首页的浏览器上下文，避免在 CI 中因资源争用打断字体、脚本和图片加载。
+  const results=[];
+  const pending=jobs.filter(([w])=>!selected.length||selected.includes(w));
+  while(pending.length)results.push(...await Promise.allSettled(pending.splice(0,5).map(args=>action(...args))));
+  const localJobs=[[414,keylessFlow],[392,keywordFlow],[1300,keywordFlow]]
+    .filter(([width])=>!selected.length || selected.includes(width));
+  if(localJobs.length){
     await stop();
     await start(true);
-    results.push(...await Promise.allSettled([action(414,keylessFlow)]));
+    results.push(...await Promise.allSettled(localJobs.map(args=>action(...args))));
   }
   for(const r of results)if(r.status==="rejected")errors.push(r.reason.stack);
   if(errors.length) {

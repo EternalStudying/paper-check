@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { explain, post } from "../lib/client.ts";
 import { Button } from "./Actions.tsx";
+import { Icon } from "./Icon.tsx";
 
 function numbers(s:string) {
   return s.normalize("NFKC").replace(/(\d)\s+%/g,"$1%").match(/[-+]?\d+(?:\.\d+)?%?/g)?.sort().join("|") || "";
@@ -32,10 +33,11 @@ export function AbstractPreview({abstract}:{abstract:string}) {
   return <div className="abstract-preview">
     <div className="preview-tools">
       <details>
-        <summary>查看摘要{abstract.length>=2400?"节选":""}</summary>
+        <summary>查看摘要{abstract.length>=2400?"节选":""}<Icon name="down" size={15}/></summary>
         <p lang={english?"en":undefined}>{abstract}</p>
       </details>
-      {english && <Button variant="quiet" onClick={translate}>
+      {english && <Button onClick={translate} aria-expanded={show}>
+        <Icon name={busy?"loading":"translate"} size={16}/>
         {busy?"停止翻译":text?show?"收起译文":"显示译文":error?"重新翻译":"翻译成中文"}
       </Button>}
     </div>
