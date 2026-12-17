@@ -33,7 +33,7 @@ function record(row: Data, source: Source): RecordHit | null {
   const web = source === "DeepSeek";
   const summary = str(row.summary) || str(row.snippet);
   const site = web && siteOf(str(row.url)) ? siteRecord(plain(str(row.title)), summary) : null;
-  const title = site?.title ?? plain(first(row.title) || str(row.display_name));
+  const title = site?.title ?? plain(first(row.title) || str(row.title) || str(row.display_name));
   if (!norm(title)) return null;
   const doi = web ? "" : str(row.DOI || row.doi).replace(/^https?:\/\/(?:dx\.)?doi\.org\//i, "").toLowerCase();
   const location = nested(row.primary_location);

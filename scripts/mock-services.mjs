@@ -53,7 +53,7 @@ export function mockHandler(options = {}) {
         {title:"模拟新闻",url:"https://example.org/news",summary:"模拟新闻"}]});
     }
     const term = url.searchParams.get("search") || url.searchParams.get("query.bibliographic") || "";
-    const entries = /配送时限|delivery deadlines/.test(term)
+    const entries = /时间控制|time control/i.test(term) ? ["模拟 · 时间控制与平台劳动"] : /配送时限|delivery deadlines/.test(term)
       ? ["模拟 · 时限下的路径规划","模拟 · 不同配送区域的比较"]
       : ["模拟 · 配送倒计时与路线选择","模拟 · 路线选择的不同解释","模拟 · 骑手访谈目录","模拟 · 城市送餐时间"];
     if (supplied.has(term)) {

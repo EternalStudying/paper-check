@@ -32,7 +32,7 @@ export function EvidenceSearch({sentence,work,service,back,grant,choose,update,s
         <AccessForm onGrant={grant}/> :
         tab==="智能检索" && intelligent ?
         <Finder sentence={sentence} papers={work.results[sentence.id]||[]} chosen={chosen} auto={auto} update={update} choose={choose}/> :
-        <LocalFinder manual={tab==="手动录入"} chosen={chosen} choose={choose}/>}
+        <LocalFinder sentence={sentence.text} manual={tab==="手动录入"} chosen={chosen} choose={choose}/>}
     </div>
   </section>;
 }

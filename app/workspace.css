@@ -163,7 +163,22 @@ main > .mast { position: relative; z-index: 5 }
 .finder-results, .results-pane .access-form { margin-top: 24px }
 .finder-results > .warning { margin-top: 8px; font-size: 14px }
 .finder-results label:not(.file), .keyword-search small, .manual-entry .primary { display: block; margin-block: 12px; font-weight: 500 }
-.keyword-search { display: grid; align-items: end; grid-template-columns: minmax(0,1fr) auto; column-gap: 10px }
+.keyword-search { display: grid; align-items: end; grid-template-columns: minmax(0,1.3fr) minmax(0,1fr) auto; column-gap: 10px }
+.keyword-search label { min-width: 0 }
+.keyword-search small b { color: var(--body); font-weight: 500; overflow-wrap: anywhere }
+.query-suggestions, .relevance { display: flex; gap: 6px 10px; flex-wrap: wrap; align-items: center; font-size: 13px }
+.query-suggestions { grid-column: 1/-1; margin-top: 13px; color: var(--soft) }
+.keyword-search .query-suggestions button { font: inherit; min-height: 32px; border: 1px solid var(--line); background: #fffefa; border-radius: 16px; padding: 3px 10px; color: var(--accent); cursor: pointer }
+.keyword-search label.exact-query { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; margin: 0 6px 0 0; cursor: pointer }
+.exact-query input { width: 16px; height: 16px; accent-color: var(--accent); appearance: auto; margin: 0 }
+.query-suggestions button:hover { background: var(--wash) }
+.relevance { color: var(--green); line-height: 1.6 }
+.relevance span { padding: 2px 8px; background: #edf5ef; border-radius: 4px }
+@media(max-width: 1020px) {
+  .keyword-search { grid-template-columns: minmax(0,1fr) auto; row-gap: 6px }
+  .keyword-search label:first-child { grid-column: 1/-1 }
+  .query-suggestions { margin-top: 8px }
+}
 .keyword-search small { grid-column: 1/-1; font-weight: 400 }
 .keyword-search label:not(.file), .keyword-search input[type=search] { margin-block: 0 }
 .keyword-search input[type=search] { margin-top: 7px; font-family: inherit }
