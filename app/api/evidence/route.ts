@@ -76,7 +76,7 @@ zh 中文核心词，zh2 换一组中文同义词或上位概念，en 英文核�
         if (!object(entry) || typeof entry.index !== "number") continue;
         const hit = shortlist[entry.index];
         if (!hit || selected.includes(hit)) continue;
-        if (hit.paper.abstract) Object.assign(hit.paper,judge(entry,hit.paper.abstract));
+        if (hit.paper.abstract) Object.assign(hit.paper,judge(entry,hit.paper.abstract,claim));
         add(hit);
       }
     } catch {

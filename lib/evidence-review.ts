@@ -4,7 +4,7 @@ type Reading = { value:string; unit:string; clause:string; literal:string };
 export type ReviewPoint = {kind:"condition"|"measurement"; label:string; note:string; excerpt:string; found:boolean};
 
 // 同时比较值、符号和单位。年份、参考文献编号和无单位数字不作为数据项。
-function readings(text:string):Reading[] {
+export function readings(text:string):Reading[] {
   const rows:Reading[]=[];
   for(const clause of text.normalize("NFKC").replaceAll("−","-").split(/[。！？!?\n;；]|(?<!\d)\.\s+|(?<=\d)\.(?!\d)\s+/)){
     for(const m of clause.matchAll(/(?<![\d.])(?<!\d,)([+-]?\d+(?:\.\d+)?)\s*(%|MPa|GPa|kPa|mm|cm|kg|mg|°C|小时|天|分钟)(?![a-z0-9/])/gi)){

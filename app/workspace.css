@@ -206,6 +206,19 @@ main > .mast { position: relative; z-index: 5 }
   .publication-controls .year-bounds input { width: 64px; padding-inline: 4px }
   .publication-controls select { min-width: 0 }
 }
+.semantic-excerpt { margin: 12px 0; padding: 10px 14px; border-left: 2px solid var(--green); background: #f2f6f0; border-radius: 0 8px 8px 0 }
+.paper .semantic-excerpt small { color: var(--green) }
+.paper .semantic-excerpt p, .paper .claim-assessment p { margin: 5px 0; font-size: 14px; line-height: 1.65; overflow-wrap: anywhere }
+.claim-assessment { padding-block: 12px; font-size: 14px; line-height: 1.65 }
+.paper .claim-assessment h4 { font-weight: 500; font-size: 13px; margin: 0 0 4px; color: var(--soft) }
+.claim-assessment strong { font-size: 16px }
+.claim-finding { margin-block: 10px; border-left: 2px solid #b59b75; padding: 4px 12px; background: #fffefa }
+.claim-finding[data-state=conflict] { border-color: var(--accent) }
+.claim-finding[data-state=conflict] span { color: var(--accent) }
+.claim-finding[data-state=consistent] { border-color: var(--green) }
+.claim-finding b, .claim-finding span { display: block }
+.claim-finding summary, .literal-review summary { cursor: pointer; font-size: 13px; color: var(--accent) }
+.literal-review { border-top: 1px solid var(--line); padding: 10px 0 }
 .measurement-note { display: block; margin-top: 8px; line-height: 1.6 }
 .keyword-review { margin-top: 16px; padding: 16px; background: var(--wash); border: 1px solid var(--line); border-radius: 10px; font-size: 14px; overflow-wrap: anywhere }
 .preview-tools { position: relative; min-height: 38px }

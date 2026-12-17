@@ -130,10 +130,11 @@ const matches=(text:string,row:string[],exact=false)=>row.some(word=>contains(te
 const tags=(text:string)=>lexicon.filter(row=>matches(text,row)).map(row=>row[0]);
 
 export type KeywordHit = {
+  semanticOnly?:boolean; semantic?:{related:boolean;passage?:string};
   paper:Paper; source:string; preview:string; titleHits:string[]; abstractHits:string[];
   titleTags:string[]; abstractTags:string[]; score:number; complete:boolean; dryMention:boolean;
 };
-export function scoreCandidate(paper:Paper,plan:KeywordPlan,source:string,position:number):KeywordHit|null {
+export function scoreCandidate(paper:Paper,plan:KeywordPlan,source:string,position:number,semantic=false):KeywordHit|null {
   const title=tokenize(paper.title);
   if(!paper.url || !title || /^(?:component|dataset|paratext|peer-review|grant|journal-issue|journal-volume|supplementary-materials?|conference-abstract|erratum|retraction)$/i.test(paper.type)
     || /^(?:图|表|fig(?:ure)?|table|supplementary (?:table|figure)|supplemental figure|附图|附表)\s*[sS]?\d/i.test(title)
@@ -144,7 +145,8 @@ export function scoreCandidate(paper:Paper,plan:KeywordPlan,source:string,positi
   // 领域是硬条件，不能只因期刊名相同或数据库排位靠前就保留。
   if(!plan.fields.every(inEither))return null;
   const hit=plan.topics.filter(inEither);
-  if(!hit.length || hit.length*2<plan.topics.length)return null;
+  const semanticOnly=!hit.length || hit.length*2<plan.topics.length;
+  if(semanticOnly && (!semantic || plan.exact))return null;
   const matched=[...new Map([...hit,...plan.fields].map(row=>[row[0],row])).values()];
   const titleHits=matched.filter(inTitle).map(r=>r[0]);
   const abstractHits=matched.filter(r=>!inTitle(r)).map(r=>r[0]);
@@ -152,10 +154,10 @@ export function scoreCandidate(paper:Paper,plan:KeywordPlan,source:string,positi
   const dryMention=plan.materialCondition && /干(?:燥)?(?:陶粒|轻骨料|轻集料)|\b(?:dry|dried) (?:ceramsite|lightweight aggregate|expanded clay)/.test(title+" | "+abstract);
   const score=(dryMention?12:0)+titleHits.length*10+abstractHits.length*4+(paper.doi?1:0)+(paper.year?1:0)+1/(position+1)
     +(plan.materialCondition && /干陶粒|干燥陶粒|预湿|pre ?wet|dry ceramsite|moisture content/.test(title)?6:0);
-  return {paper:{...paper,abstract:""},source,preview:paper.abstract.slice(0,2400),titleHits,abstractHits,titleTags:tags(title),abstractTags:tags(abstract),score,complete,dryMention};
+  return {...(semanticOnly && {semanticOnly}),paper:{...paper,abstract:""},source,preview:paper.abstract.slice(0,2400),titleHits,abstractHits,titleTags:tags(title),abstractTags:tags(abstract),score,complete,dryMention};
 }
 
-// 原句只在浏览器中使用，不参与生成发给文献库的请求。
+// 原句不参与生成发给文献库的请求。
 export function contextTerms(sentence:string,plan:KeywordPlan) {
   const seen=new Set([...plan.topics,...plan.fields].map(row=>row[0]));
   const source=tokenize(sentence);
@@ -168,6 +170,10 @@ export function contextTerms(sentence:string,plan:KeywordPlan) {
   return unique(tokens.filter(t=>!seen.has(t) && !filler.test(t) &&
     /^(?:[\u3400-\u9fff]{3,}|[a-z]{6,})$/.test(t) &&
     !/^(?:研究表明|结果表明|significant|results|studies|between|research|increase|decrease|higher|lower)$/.test(t))).slice(0,5);
+}
+// 仅供本机向量检索使用。中英文题录分别比较，避免原句语言本身主导相似度。
+export function englishContext(sentence:string) {
+  return contextTerms(sentence,keywordPlan("")).map(t=>known.get(tokenize(t))?.[1]).filter(Boolean).join(" ");
 }
 const fieldsByTopic: [string,string[]][]=[
   ["混凝土",["混凝土","高性能混凝土","超高性能混凝土","自收缩","轻骨料","内养护","水胶比","再生骨料"]],
@@ -192,6 +198,7 @@ export function suggestField(term:string,sentence:string) {
   }
   return "";
 }
+export const primaryHit=(hit:KeywordHit)=>hit.complete || !!hit.semantic?.related;
 export function orderHits(hits:KeywordHit[],context:string[]=[],preferredField="") {
   const ranked=hits.map(hit=>{
     const title=tokenize(hit.paper.title);
@@ -202,5 +209,5 @@ export function orderHits(hits:KeywordHit[],context:string[]=[],preferredField="
     const bonus=!preferredField ? 0 : item.titleTags.includes(preferredField)?7:item.abstractTags.includes(preferredField)?3:0;
     return {item,weight:weight+bonus};
   });
-  return ranked.sort((a,b)=>Number(b.item.complete)-Number(a.item.complete)||b.weight-a.weight).map(r=>r.item);
+  return ranked.sort((a,b)=>Number(primaryHit(b.item))-Number(primaryHit(a.item))||b.weight-a.weight).map(r=>r.item);
 }

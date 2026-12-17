@@ -3,6 +3,7 @@ import type { KeywordHit } from "../lib/keywords.ts";
 import type { Paper } from "../lib/types.ts";
 import { reviewEvidenceText } from "../lib/evidence-review.ts";
 import { AbstractPreview } from "./AbstractPreview.tsx";
+import { ClaimAssessment } from "./ClaimAssessment.tsx";
 import { Button } from "./Actions.tsx";
 
 export function KeywordReview({sentence,hit,choose,chosen}:{
@@ -34,15 +35,17 @@ export function KeywordReview({sentence,hit,choose,chosen}:{
     </div>
     <div className="keyword-review" hidden={!open}>
       {hit.preview ? <AbstractPreview abstract={hit.preview}/> : <small>文献库未提供摘要，可粘贴原文进行核对。</small>}
-      {points.length>0 && <>
-        <h4>逐项核对 · {text?"所贴原文":hit.preview?"摘要范围":"等待原文"}</h4>
+      {open && <ClaimAssessment sentence={sentence} source={text||hit.preview} scope={text?"所贴原文":"摘要范围"}/>}
+      {points.length>0 && <details className="literal-review">
+        <summary>逐项查看原词与数值</summary>
+        {!text && !hit.preview && <small>等待原文</small>}
         {points.map((point,i)=><div className="review-point" key={i}>
           <div><span>{point.label}</span>
             <small>{text||hit.preview?point.note:"待核对"}</small></div>
           {point.excerpt && <p>{point.excerpt}</p>}
         </div>)}
         <small>仅比对文字、数值和单位。相同数字可能对应不同指标，请核实对照组和变化方向。</small>
-      </>}
+      </details>}
       {!chosen && <>
         <label>原文摘录（选填）
           <textarea rows={3} maxLength={1000} value={quote} placeholder="粘贴实验结果或相关段落，替换摘要进行本机核对"

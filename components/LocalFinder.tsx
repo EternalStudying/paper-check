@@ -8,7 +8,7 @@ import { manualPaper } from "../lib/local.ts";
 import { formatReference } from "../lib/gbt.ts";
 import { post, explain } from "../lib/client.ts";
 import { norm } from "../lib/text.ts";
-import { contextTerms, keywordPlan, orderHits, suggestField, type KeywordHit } from "../lib/keywords.ts";
+import { contextTerms, keywordPlan, orderHits, primaryHit, suggestField, type KeywordHit } from "../lib/keywords.ts";
 import type { Paper } from "../lib/types.ts";
 
 type Props = {
@@ -19,6 +19,8 @@ type Props = {
 
 export function LocalFinder({manual,choose,chosen,sentence,lastField,rememberField}:Props) {
   const [term,setTerm] = useState("");
+  const [semantic,setSemantic]=useState(false);
+  const [applied,setApplied]=useState(false);
   const [exact,setExact] = useState(false);
   const [field,setField] = useState("");
   const [citation,setCitation] = useState("");
@@ -41,8 +43,8 @@ export function LocalFinder({manual,choose,chosen,sentence,lastField,rememberFie
   const changed=searched && (searched.from!==filter.from || searched.to!==filter.to || searched.kind!==filter.kind);
   const valid=norm(term).length>=2 && (!field.trim() || norm(field).length>=2);
   const filtered=filters?hits.filter(hit=>matchesPublication(hit.paper,filters)):[];
-  if(newest)filtered.sort((a,b)=>Number(b.complete)-Number(a.complete)||(b.paper.year??0)-(a.paper.year??0));
-  const complete=filtered.filter(hit=>hit.complete);
+  if(newest)filtered.sort((a,b)=>Number(primaryHit(b))-Number(primaryHit(a))||(b.paper.year??0)-(a.paper.year??0));
+  const complete=filtered.filter(primaryHit);
   const visible=partial?filtered:complete;
   function adjust(next:PublicationForm){
     setFilter(next);setPartial(false);setLimit(8);
@@ -50,7 +52,7 @@ export function LocalFinder({manual,choose,chosen,sentence,lastField,rememberFie
   useEffect(()=>()=>current.current?.abort(),[]);
   function reset() {
     current.current?.abort();
-    setSearched(null);setHits([]);setLimit(8);setPartial(false);setMessage("");setWarnings([]);setBusy(false);
+    setApplied(false);setSearched(null);setHits([]);setLimit(8);setPartial(false);setMessage("");setWarnings([]);setBusy(false);
   }
   async function search() {
     if(!valid || !filters || busy)return;
@@ -59,16 +61,17 @@ export function LocalFinder({manual,choose,chosen,sentence,lastField,rememberFie
     const controller=new AbortController();
     current.current=controller;
     setBusy(true);
-    setMessage("正在查询文献库并核对题名与摘要…");
+    setMessage(semantic?"正在查库并比较原句与中英文题录的语义…":"正在查询文献库并核对题名与摘要…");
     try {
-      const result=await (await post("search",{term:term.trim(),field:field.trim(),exact,...(Object.keys(filters).length && {filters:filter})},controller.signal)).json();
+      const result=await (await post("search",{term:term.trim(),field:field.trim(),exact,...(semantic && !exact && {semantic:true,claim:sentence}),...(Object.keys(filters).length && {filters:filter})},controller.signal)).json();
       if(controller.signal.aborted)return;
       const rows:KeywordHit[]=result.papers.map((paper:Paper,i:number)=>({...result.matches[i],paper}));
       const ranked=orderHits(rows,context,recommended);
       setHits(ranked);
+      setApplied(!!result.semantic);
       setWarnings(result.warnings);
       setSearched(filter);
-      setMessage(!ranked.length && result.warnings.length>=2 ? "文献库暂时不可用，请稍后重试。" : "");
+      setMessage(result.unavailable ? "文献库暂时不可用，请稍后重试。" : "");
     } catch(e) { if(!controller.signal.aborted)setMessage(explain(e)); }
     finally { if(current.current===controller)setBusy(false); }
   }
@@ -84,8 +87,10 @@ export function LocalFinder({manual,choose,chosen,sentence,lastField,rememberFie
       {busy ? <Button key="stop" type="button" onClick={reset}>停止查询</Button> :
         <Button key="submit" type="submit" variant="primary" disabled={!valid || !filters}><Icon name="search" size={16}/>联网查询</Button>}
       <div className="query-suggestions">
+        <label className="exact-query"><input type="checkbox" checked={semantic}
+          onChange={e=>{reset();setSemantic(e.target.checked);if(e.target.checked)setExact(false);}}/>AI 语义检索</label>
         <label className="exact-query"><input type="checkbox" checked={exact}
-          onChange={e=>{reset();setExact(e.target.checked);}}/>精确短语</label>
+          onChange={e=>{reset();setExact(e.target.checked);if(e.target.checked)setSemantic(false);}}/>精确短语</label>
         {recommended && <button type="button" onClick={()=>{reset();setField(recommended);}}
           title="当前仅优先排序，点击后限定领域">限定为{recommended}</button>}
         {!field.trim() && lastField && lastField!==recommended &&
@@ -101,10 +106,10 @@ export function LocalFinder({manual,choose,chosen,sentence,lastField,rememberFie
       <small>{valid ? <>{exact?"不扩展词，按短语匹配 ":"将查询 "} <b>{plan.queries.join(" / ")}</b>{plan.materialCondition && plan.queries.some(q=>q.includes("prewetting")) && "（预湿为对照检索词）"}</> :
         field.trim() && norm(field).length<2 ? "领域至少填写两个字。" : "可用空格分隔多个关键词。填写领域后，只保留题名或摘要符合的文献。"}
         <br/>{recommended && <>本机优先显示{recommended}相关文献，点选后才限定领域。<br/></>}
-        仅向 Crossref 和 OpenAlex 提交检索词和所选的年份、类型条件。原句和摘录在本机核对。</small>
+        仅向 Crossref 和 OpenAlex 提交检索词和所选的年份、类型条件。{semantic?"原句会交给本站离线模型比较语义，桌面版在本机处理。":"原句和摘录在浏览器内核对。"}</small>
     </form>
     <p role="status">{message || (searched && filters && (complete.length ?
-      complete.length+" 篇匹配 · 仅供筛选，请阅读原文核对结论" :
+      (applied?"已按语义与关键词排序 · ":"")+complete.length+" 篇候选 · 请阅读原文核对结论" :
       "没有同时匹配的文献。可放宽年份、文献类型或关键词。"))}</p>
     {changed && filters && <small className="filter-note">已在本批结果中筛选。再次点击「联网查询」可按新条件从文献库检索。</small>}
     {warnings.map(w=><p key={w} className="warning">{w}</p>)}
@@ -113,11 +118,14 @@ export function LocalFinder({manual,choose,chosen,sentence,lastField,rememberFie
       const title=[...new Set([...hit.titleHits,...context.filter(t=>hit.titleTags.includes(t))])];
       const abstract=[...hit.abstractHits,...context.filter(t=>hit.abstractTags.includes(t)&&!hit.titleTags.includes(t))];
       return <section className="paper" key={p.key}>
-        <div className="paper-meta"><small>{p.year || "年份不详"} · {publicationLabel(p)} · {hit.source} · 仅题录{!hit.complete && " · 部分匹配"}</small></div>
+        <div className="paper-meta"><small>{p.year || "年份不详"} · {publicationLabel(p)} · {hit.source} · 仅题录{hit.semantic?.related?" · 语义补充":!hit.complete && " · 部分匹配"}</small></div>
         <h3>{p.title}</h3>
         <div className="relevance">{!!title.length && <span>题名匹配　{title.join("、")}</span>}
           {!!abstract.length && <span>摘要匹配　{abstract.join("、")}</span>}
           {plan.materialCondition && <small>{hit.dryMention?"含干态表述，请核对分组":"干态对照待核实"}</small>}</div>
+        {hit.semantic?.passage && <div className="semantic-excerpt">
+          <small>语义相关的摘要原句 · 仅供定位</small><p>{hit.semantic.passage}</p>
+        </div>}
         <p className="secondary">{formatReference(p)}</p>
         <KeywordReview sentence={sentence} hit={hit} choose={choose} chosen={chosen.includes(p.key)}/>
       </section>;
