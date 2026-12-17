@@ -7,6 +7,11 @@ const lexicon = [
   ["陶粒","ceramsite","expanded clay aggregate","expanded clay","leca"],
   ["轻骨料","lightweight aggregate","轻集料","light-weight aggregate"],
   ["混凝土","concrete","uhpc","lwac","混凝土材料"],
+  ["高性能混凝土","high performance concrete","hpc"],["收缩","shrinkage"],
+  ["强度","strength"],["耐久性","durability"],["裂缝","crack","裂纹"],["工作性","workability","和易性"],
+  ["再生骨料","recycled aggregate","再生集料"],["硅灰","silica fume"],
+  ["水胶比","water binder ratio","water to binder ratio"],["干湿状态","moisture condition","moisture state","moisture content"],
+  ["纤维增强复合材料","fiber reinforced composites","fibre reinforced composites"],
   ["土木工程","civil engineering","structural engineering","concrete","混凝土","土木"],
   ["建筑材料","construction materials","building materials","混凝土","concrete","cement","水泥","砂浆","mortar","lwac"],
   ["水泥","cement","cementitious"],["砂浆","mortar"],["超高性能混凝土","ultra high performance concrete","uhpc"],
@@ -20,6 +25,7 @@ const lexicon = [
   ["大学生","college students","university students","undergraduates"],["短视频","short video","short-form video","tiktok"],
   ["学习成绩","academic performance","学业成绩","学业表现","academic achievement"],
   ["心理学","psychology","psychological","心理"],["教育","education","教育学","educational","teaching","教学"],
+  ["选择性注意","selective attention"],["注意力","attention"],["学习动机","learning motivation"],
   ["工作记忆","working memory"],["认知负荷","cognitive load"],["时间控制","time control","temporal control"],
   ["外卖骑手","food delivery riders","外卖员","配送骑手","delivery riders","food couriers"],
   ["平台劳动","platform labor","platform work","platform labour","gig work"],["算法管理","algorithmic management"],
@@ -36,8 +42,21 @@ const known = new Map<string,string[]>();
 for(const row of lexicon) for(const key of row) if(!known.has(tokenize(key))) known.set(tokenize(key),row);
 for(const row of lexicon) for(const key of row.slice(0,2)) known.set(tokenize(key),row);
 const phrases=[...known.keys()].sort((a,b)=>b.length-a.length);
-const filler=/^(?:的|与|和|及|对|影响|研究|分析|关于|基于|实验|试验|作用|效果|of|on|in|the|a|an|and|or|for|to|with|by|effect|effects|study)$/;
+const filler=/^(?:如何|是否|什么|哪些|以及|之间|关系|机理|机制研究|探讨|结果|结果表明|探究|变化|情况|会|有|具有|产生|提高|降低|增加|下降|显著|表明|提高了|降低了|减少|改用|作对照|的|与|和|及|对|影响|研究|分析|关于|基于|实验|试验|作用|效果|of|on|in|the|a|an|and|or|for|to|with|by|effect|effects|study)$/;
 const segmenter=new Intl.Segmenter("zh",{granularity:"word"});
+
+// 未收录的中文词独立分词，遇到已知术语时先划清边界。
+function unknownWord(block:string) {
+  if(!/^[\u3400-\u9fff]/.test(block))return block;
+  for(let i=1;i<block.length;i++){
+    if(phrases.some(p=>block.startsWith(p,i))){
+      block=block.slice(0,i);
+      break;
+    }
+  }
+  if(block.length===2 && !block.startsWith("的"))return block;
+  return segmenter.segment(block).containing(0)!.segment;
+}
 
 function concepts(text:string):string[][] {
   const result:string[][]=[];
@@ -53,10 +72,7 @@ function concepts(text:string):string[][] {
       continue;
     }
     const block=rest.match(/^[\u3400-\u9fff]+|^[a-z0-9]+|^\S+/u)![0];
-    // 不让前面的“的、及、与”等连词吞掉紧随其后的专业词。
-    const nextTerm=block.search(/^[的与和及对]/)===0 && phrases.some(p=>block.startsWith(p,1));
-    const word=nextTerm ? block[0] : block.length>4 && /[\u3400-\u9fff]/.test(block)
-      ? segmenter.segment(block).containing(0)!.segment : block;
+    const word=unknownWord(block);
     if(word.length>1 && !filler.test(word))add([word]);
     rest=rest.slice(word.length).trimStart();
   }
@@ -69,21 +85,32 @@ export type KeywordPlan = {
 export function keywordPlan(term:string,field="",exact=false):KeywordPlan {
   if(exact) return {topics:[[tokenize(term)]],fields:field ? [[tokenize(field)]] : [],
     queries:[[term.trim(),field.trim()].filter(Boolean).join(" ")],materialCondition:false,exact};
-  const clean=term.normalize("NFKC").trim().replace(/(?:实验组|试验组|对照组|处理组|样品组|组别|组)(?=$|[\s,，、])/g,
+  const clean=term.normalize("NFKC").trim()
+    .replace(/(?:的影响|的作用|的关系|的研究|研究表明|结果表明|有什么影响|有何影响|会如何影响|是否会影响|如何影响)/g," ")
+    .replace(/(?:绝干|烘干|干燥)(?=陶粒|轻骨料|轻集料)/g,"干")
+    .replace(/\s+/g," ").trim() || term.trim();
+  const subject=clean.replace(/(?:实验组|试验组|对照组|处理组|样品组|组别|组)(?=$|[\s,，、])/g,
     (suffix,offset:number,raw:string)=>/[\u3400-\u9fff]{2}$/.test(raw.slice(0,offset)) && !/(基因|蛋白|小|模|重|分|机|群|课题|组合)$/.test(raw.slice(0,offset)) ? "" : suffix);
   // 干态是实验条件。保留中文原词，另查预湿对比研究，不能将其当成干态的同义词。
-  const materialCondition=/(?:^|\s)干(?:燥)?(?:陶粒|轻骨料|轻集料)/.test(clean);
-  const base=materialCondition?clean.replace(/干(?:燥)?(?=陶粒|轻骨料|轻集料)/g,""):clean;
-  const topics=concepts(base);
+  const materialCondition=/干(?:燥)?(?:陶粒|轻骨料|轻集料)/.test(subject);
+  const base=materialCondition?subject.replace(/干(?:燥)?(?=陶粒|轻骨料|轻集料)/g,""):subject;
+  // 数值与增减方向留给证据核查，避免将小数点拆成两个硬性关键词。
+  const cleaned=base.replace(/\d+(?:\.\d+)?\s*(?:%|MPa|GPa|天|小时|mg|mm)/gi," ")
+    .replace(/改用|作为?对照|实验组|试验组|组(?=作对照|作为对照)|后的|降低了?|提高了?|减少了?|增加了?/g," ");
+  const topics=concepts(cleaned);
   const fields=concepts(field);
   if(!topics.length && norm(term)) topics.push([tokenize(term)]);
   if(!fields.length && norm(field)) fields.push([tokenize(field)]);
-  const primary=[clean,field.trim()].filter(Boolean).join(" ");
+  const topicQuery=/[\u3400-\u9fff]/.test(subject) && topics.length>=2 && topics.every(row=>row.length>1)
+    ? topics.map(row=>row[0]).join(" ") : subject;
+  const primary=[materialCondition && topicQuery!==subject ? topicQuery.replace(/陶粒|轻骨料/,word=>"干"+word) : topicQuery,field.trim()].filter(Boolean).join(" ");
   const all=[...topics,...fields];
   const queries=[primary];
   if(/[\u3400-\u9fff]/.test(primary) && all.some(r=>r.length>1)){
-    const english=all.map(row=>row[1]||row[0]);
-    if(materialCondition)queries.push("dry "+unique(english).join(" "));
+    // 主查询保留词表外的中文，扩展查询只使用有把握的英文。仍需在题名或摘要中命中原主题。
+    const english=all.map(row=>row[1]||row[0]).filter(t=>!/[\u3400-\u9fff]/.test(t));
+    if(materialCondition)queries.push(unique(english).map(t=>
+      t==="ceramsite" || t==="lightweight aggregate" ? "dry "+t : t).join(" "));
     if(materialCondition && !english.includes("prewetting") && (!field.trim() || /混凝土|土木|建筑材料|水泥|砂浆|concrete/i.test(field)))english.push("prewetting");
     queries.push(unique(english).join(" "));
   }
@@ -103,7 +130,7 @@ const matches=(text:string,row:string[],exact=false)=>row.some(word=>contains(te
 const tags=(text:string)=>lexicon.filter(row=>matches(text,row)).map(row=>row[0]);
 
 export type KeywordHit = {
-  paper:Paper; source:string; titleHits:string[]; abstractHits:string[];
+  paper:Paper; source:string; preview:string; titleHits:string[]; abstractHits:string[];
   titleTags:string[]; abstractTags:string[]; score:number; complete:boolean; dryMention:boolean;
 };
 export function scoreCandidate(paper:Paper,plan:KeywordPlan,source:string,position:number):KeywordHit|null {
@@ -125,29 +152,55 @@ export function scoreCandidate(paper:Paper,plan:KeywordPlan,source:string,positi
   const dryMention=plan.materialCondition && /干(?:燥)?(?:陶粒|轻骨料|轻集料)|\b(?:dry|dried) (?:ceramsite|lightweight aggregate|expanded clay)/.test(title+" | "+abstract);
   const score=(dryMention?12:0)+titleHits.length*10+abstractHits.length*4+(paper.doi?1:0)+(paper.year?1:0)+1/(position+1)
     +(plan.materialCondition && /干陶粒|干燥陶粒|预湿|pre ?wet|dry ceramsite|moisture content/.test(title)?6:0);
-  return {paper:{...paper,abstract:""},source,titleHits,abstractHits,titleTags:tags(title),abstractTags:tags(abstract),score,complete,dryMention};
+  return {paper:{...paper,abstract:""},source,preview:paper.abstract.slice(0,2400),titleHits,abstractHits,titleTags:tags(title),abstractTags:tags(abstract),score,complete,dryMention};
 }
 
 // 原句只在浏览器中使用，不参与生成发给文献库的请求。
 export function contextTerms(sentence:string,plan:KeywordPlan) {
   const seen=new Set([...plan.topics,...plan.fields].map(row=>row[0]));
   const source=tokenize(sentence);
-  const recognized=lexicon.filter(row=>!seen.has(row[0]) && row.some(word=>known.get(tokenize(word))===row && contains(source,word)))
-    .map(row=>row[0]).slice(0,8);
-  if(recognized.length)return recognized;
+  const found=lexicon.filter(row=>row.some(word=>known.get(tokenize(word))===row && contains(source,word)));
+  const recognized=found.map(row=>row[0]).filter(t=>!seen.has(t) &&
+    !found.some(([longer])=>longer!==t && longer.includes(t))).slice(0,8);
+  if(found.length)return recognized;
   // 词表外的方向只用较长的原词与题名比对，避免把单字、数字或常见虚词当作主题。
   const tokens=Array.from(segmenter.segment(source),s=>s.segment);
   return unique(tokens.filter(t=>!seen.has(t) && !filler.test(t) &&
     /^(?:[\u3400-\u9fff]{3,}|[a-z]{6,})$/.test(t) &&
     !/^(?:研究表明|结果表明|significant|results|studies|between|research|increase|decrease|higher|lower)$/.test(t))).slice(0,5);
 }
-export function orderHits(hits:KeywordHit[],context:string[]=[]) {
+const fieldsByTopic: [string,string[]][]=[
+  ["混凝土",["混凝土","高性能混凝土","超高性能混凝土","自收缩","轻骨料","内养护","水胶比","再生骨料"]],
+  ["水处理",["水处理"]],
+  ["心理学",["心理学","工作记忆","认知负荷","选择性注意"]],
+  ["教育",["教育","学习成绩","学习动机"]],
+  ["计算机",["计算机","神经网络","机器学习","大语言模型","深度学习","迁移学习","注意力机制"]],
+  ["建筑材料",["水泥","砂浆","沥青","粉煤灰","磷石膏"]],
+  ["平台劳动",["平台劳动","外卖骑手","算法管理"]]
+];
+export function mentionsTopic(text:string,topic:string) {
+  return matches(tokenize(text),known.get(tokenize(topic))??[topic]);
+}
+
+export function suggestField(term:string,sentence:string) {
+  // 输入框内明确提到的领域优先；「陶粒」等多义词单独出现时不猜。
+  for(const text of [term,sentence]){
+    const found=tags(tokenize(text));
+    const match=fieldsByTopic.find(([,terms])=>terms.some(t=>found.includes(t)));
+    if(match)return match[0];
+    if(found.includes("陶粒") && found.includes("抗压强度"))return "混凝土";
+  }
+  return "";
+}
+export function orderHits(hits:KeywordHit[],context:string[]=[],preferredField="") {
   const ranked=hits.map(hit=>{
     const title=tokenize(hit.paper.title);
     const extra=context.filter(t=>!known.has(tokenize(t)) && contains(title,t,true));
     const item=extra.length ? {...hit,titleTags:unique([...hit.titleTags,...extra])} : hit;
     const weight=item.score+context.reduce((n,t)=>n+(item.titleTags.includes(t)?9:item.abstractTags.includes(t)?3:0),0);
-    return {item,weight};
+    // 推荐领域只调整顺序，题录没有领域词也能保留。
+    const bonus=!preferredField ? 0 : item.titleTags.includes(preferredField)?7:item.abstractTags.includes(preferredField)?3:0;
+    return {item,weight:weight+bonus};
   });
   return ranked.sort((a,b)=>Number(b.item.complete)-Number(a.item.complete)||b.weight-a.weight).map(r=>r.item);
 }

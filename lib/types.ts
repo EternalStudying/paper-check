@@ -51,6 +51,7 @@ export type Paper = {
   /** 用户从知网等平台粘贴的引用格式，导出时原样使用 */
   citation?: string;
   manual?: boolean;
+  userExcerpt?: boolean;
 };
 
 /** 用户为某个论断选用的一条证据 */

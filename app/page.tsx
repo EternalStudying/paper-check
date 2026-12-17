@@ -369,6 +369,10 @@ export default function Page() {
           reset={()=>update({...w,withdrawn:[]},true)}/> :
        view==="search" && finding ?
         <EvidenceSearch key={finding.id} work={w} sentence={finding} service={service} start={startSearch.current}
+          rememberField={field=>{
+            const live=shelf.read(w.id)??w;
+            if((live.searchField||"")!==field)save({...live,searchField:field});
+          }}
           grant={shelf.setService} choose={choose} update={collect} back={()=>locate(finding.id,true)}/> :
         <Review w={w} sections={sections} supports={supports} busy={busy} change={change} toggle={toggle} find={showEvidence}
           select={select} mode={controls} compile={run} privacy={privacy} jump={route.sid}/>}

@@ -11,9 +11,10 @@ import { AccessForm } from "./Controls.tsx";
 
 type Props = {
   sentence:Sentence;work:Work;service:Connection;update:(items:Paper[])=>void;
+  rememberField:(field:string)=>void;
   choose:(p:Paper,confirmed:boolean)=>void;back:()=>void;grant:(s:Connection)=>void;start:boolean;
 };
-export function EvidenceSearch({sentence,work,service,back,grant,choose,update,start}:Props) {
+export function EvidenceSearch({sentence,work,service,back,grant,choose,update,start,rememberField}:Props) {
   const intelligent=work.online && service.mode!=="local";
   const [tab,setTab]=useState(intelligent?"智能检索":service.access==="locked"?"手动录入":"关键词检索");
   const [auto,setAuto]=useState(start);
@@ -32,7 +33,7 @@ export function EvidenceSearch({sentence,work,service,back,grant,choose,update,s
         <AccessForm onGrant={grant}/> :
         tab==="智能检索" && intelligent ?
         <Finder sentence={sentence} papers={work.results[sentence.id]||[]} chosen={chosen} auto={auto} update={update} choose={choose}/> :
-        <LocalFinder sentence={sentence.text} manual={tab==="手动录入"} chosen={chosen} choose={choose}/>}
+        <LocalFinder lastField={work.searchField} rememberField={rememberField} sentence={sentence.text} manual={tab==="手动录入"} chosen={chosen} choose={choose}/>}
     </div>
   </section>;
 }

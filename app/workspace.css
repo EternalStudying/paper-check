@@ -186,6 +186,17 @@ main > .mast { position: relative; z-index: 5 }
 .finder-results .actions a { border: 0; padding-left: 0; color: var(--accent); margin-right: auto; background: transparent }
 .finder-results button, .finder-results .file { min-height: 42px }
 .finder-results .editor { margin-top: 12px }
+.measurement-note { display: block; margin-top: 8px; line-height: 1.6 }
+.keyword-review { margin-top: 16px; padding: 16px; background: var(--wash); border: 1px solid var(--line); border-radius: 10px; font-size: 14px; overflow-wrap: anywhere }
+.keyword-review summary { cursor: pointer; color: var(--accent) }
+.keyword-review h4 { margin: 16px 0 6px; font-weight: 600 }
+.keyword-review .review-point { padding: 10px 0; border-top: 1px solid var(--line) }
+.keyword-review .review-point div { display: flex; align-items: baseline; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px }
+.keyword-review .review-point small { color: var(--soft) }
+.keyword-review .review-point p, .keyword-review details p { max-height: 14em; overflow-y: auto; font-size: 13px; margin: 6px 0; line-height: 1.7 }
+.keyword-review textarea, .keyword-review input { display: block; margin-top: 6px; max-width: 100% }
+.keyword-review input { width: 120px }
+.keyword-review .actions { justify-content: flex-end }
 .finder-results [role=status] { color: var(--soft); font-size: 14px }
 
 /* 稿件库与帮助页面 */

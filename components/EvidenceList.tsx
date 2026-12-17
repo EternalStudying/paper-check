@@ -31,7 +31,7 @@ function EvidenceRow({item:e,sentences,items,review,locate}:Omit<EvidenceProps,"
       </div>
     </>}
     <p className="secondary">{formatReference(p)}</p>
-    {p.quote && <blockquote>{p.quote} {p.quotePage && "（PDF 第 "+p.quotePage+" 页）"}</blockquote>}
+    {p.quote && <blockquote>{p.userExcerpt && "本人摘录 · "}{p.quote} {p.quotePage && "（PDF 第 "+p.quotePage+" 页）"}</blockquote>}
     <div className="actions">
       {/^https?:\/\//i.test(p.url) && <a href={p.url} target="_blank" rel="noopener noreferrer">原文<Icon name="outside" size={14}/></a>}
       {e.needsReview && <Button variant="primary" disabled={!sentence && !id} onClick={()=>review(e,true,id)}><Icon name="check" size={16}/>确认支持</Button>}

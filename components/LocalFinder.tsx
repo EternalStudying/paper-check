@@ -1,19 +1,21 @@
 import { Button } from "./Actions.tsx";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { KeywordReview } from "./KeywordReview.tsx";
 import { Icon } from "./Icon.tsx";
 import { manualPaper } from "../lib/local.ts";
 import { formatReference } from "../lib/gbt.ts";
 import { post, explain } from "../lib/client.ts";
 import { norm } from "../lib/text.ts";
-import { contextTerms, keywordPlan, orderHits, type KeywordHit } from "../lib/keywords.ts";
+import { contextTerms, keywordPlan, orderHits, suggestField, type KeywordHit } from "../lib/keywords.ts";
 import type { Paper } from "../lib/types.ts";
 
 type Props = {
+  lastField?:string;rememberField:(field:string)=>void;
   manual:boolean;chosen:string[];sentence:string;
   choose:(paper:Paper,confirmed:boolean)=>void;
 };
 
-export function LocalFinder({manual,choose,chosen,sentence}:Props) {
+export function LocalFinder({manual,choose,chosen,sentence,lastField,rememberField}:Props) {
   const [term,setTerm] = useState("");
   const [exact,setExact] = useState(false);
   const [field,setField] = useState("");
@@ -29,6 +31,7 @@ export function LocalFinder({manual,choose,chosen,sentence}:Props) {
   const current=useRef<AbortController|null>(null);
   const plan=useMemo(()=>keywordPlan(term,field,exact),[term,field,exact]);
   const context=useMemo(()=>contextTerms(sentence,plan),[sentence,plan]);
+  const recommended=useMemo(()=>exact||field.trim()?"":suggestField(term,sentence),[term,sentence,field,exact]);
   const valid=norm(term).length>=2 && (!field.trim() || norm(field).length>=2);
   const complete=hits.filter(hit=>hit.complete);
   const visible=partial?hits:complete;
@@ -40,6 +43,7 @@ export function LocalFinder({manual,choose,chosen,sentence}:Props) {
   async function search() {
     if(!valid || busy)return;
     reset();
+    if(field.trim())rememberField(field.trim());
     const controller=new AbortController();
     current.current=controller;
     setBusy(true);
@@ -48,7 +52,7 @@ export function LocalFinder({manual,choose,chosen,sentence}:Props) {
       const result=await (await post("search",{term:term.trim(),field:field.trim(),exact},controller.signal)).json();
       if(controller.signal.aborted)return;
       const rows:KeywordHit[]=result.papers.map((paper:Paper,i:number)=>({...result.matches[i],paper}));
-      const ranked=orderHits(rows,context);
+      const ranked=orderHits(rows,context,recommended);
       setHits(ranked);
       setWarnings(result.warnings);
       const count=ranked.filter(h=>h.complete).length;
@@ -62,7 +66,7 @@ export function LocalFinder({manual,choose,chosen,sentence}:Props) {
     <div hidden={manual}>
     <form className="keyword-search" onSubmit={e=>{e.preventDefault();void search();}}>
       <label>按关键词查文献
-        <input type="search" placeholder="材料、对象或现象" maxLength={120} value={term} onChange={e=>{reset();setTerm(e.target.value);}}/>
+        <input type="search" placeholder="输入关键词或研究问题" maxLength={120} value={term} onChange={e=>{reset();setTerm(e.target.value);}}/>
       </label>
       <label>限定领域（选填）
         <input type="search" placeholder="如 混凝土、心理学" maxLength={48} value={field} onChange={e=>{reset();setField(e.target.value);}}/>
@@ -72,6 +76,10 @@ export function LocalFinder({manual,choose,chosen,sentence}:Props) {
       <div className="query-suggestions">
         <label className="exact-query"><input type="checkbox" checked={exact}
           onChange={e=>{reset();setExact(e.target.checked);}}/>精确短语</label>
+        {recommended && <button type="button" onClick={()=>{reset();setField(recommended);}}
+          title="当前仅优先排序，点击后限定领域">限定为{recommended}</button>}
+        {!field.trim() && lastField && lastField!==recommended &&
+          <button type="button" onClick={()=>{reset();setField(lastField);}}>上次 · {lastField}</button>}
         {context.length>0 && <>
         <span>原句相关词</span>
         {context.slice(0,5).map(t=><button key={t} type="button" disabled={term.length+t.length+1>120}
@@ -80,7 +88,8 @@ export function LocalFinder({manual,choose,chosen,sentence}:Props) {
       </div>
       <small>{valid ? <>{exact?"不扩展词，按短语匹配 ":"将查询 "} <b>{plan.queries.join(" / ")}</b>{plan.materialCondition && plan.queries.some(q=>q.includes("prewetting")) && "（预湿为对照检索词）"}</> :
         field.trim() && norm(field).length<2 ? "领域至少填写两个字。" : "可用空格分隔多个关键词。填写领域后，只保留题名或摘要符合的文献。"}
-        <br/>仅向 Crossref 和 OpenAlex 提交检索词。原句只在本机参与排序，点击相关词可将它加入查询。</small>
+        <br/>{recommended && <>本机优先显示{recommended}相关文献，点选后才限定领域。<br/></>}
+        仅向 Crossref 和 OpenAlex 提交上方检索词。原句和摘录在本机核对。</small>
     </form>
     <p role="status">{message}</p>
     {warnings.map(w=><p key={w} className="warning">{w}</p>)}
@@ -95,10 +104,7 @@ export function LocalFinder({manual,choose,chosen,sentence}:Props) {
           {!!abstract.length && <span>摘要匹配　{abstract.join("、")}</span>}
           {plan.materialCondition && <small>{hit.dryMention?"含干态表述，请核对分组":"干态对照待核实"}</small>}</div>
         <p className="secondary">{formatReference(p)}</p>
-        <div className="actions">
-          <a target="_blank" rel="noopener noreferrer" href={p.url}>打开原文<Icon name="outside" size={14}/></a>
-          {chosen.includes(p.key) ? <b>已选用</b> : <Button onClick={()=>choose(p,true)}>我读过了，它支持这句</Button>}
-        </div>
+        <KeywordReview sentence={sentence} hit={hit} choose={choose} chosen={chosen.includes(p.key)}/>
       </section>;
     })}
     <div className="actions">
