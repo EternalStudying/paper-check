@@ -32,7 +32,10 @@ def setup():
             archive = Path(sys.argv[1])
         else:
             archive = Path(tmp) / "model.zip"
-            with urllib.request.urlopen(URL, timeout=120) as src, archive.open("wb") as dst:
+            request = urllib.request.Request(URL, headers={
+                "User-Agent": "paper-check/1.0 (+https://github.com/EternalStudying/paper-check)"
+            })
+            with urllib.request.urlopen(request, timeout=120) as src, archive.open("wb") as dst:
                 shutil.copyfileobj(src, dst)
         with archive.open("rb") as stream:
             if hashlib.file_digest(stream, "sha256").hexdigest() != DIGEST:
