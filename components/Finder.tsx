@@ -1,3 +1,4 @@
+import { ClaimAssessment } from "./ClaimAssessment.tsx";
 import { Button } from "./Actions.tsx";
 import { useEffect, useRef, useState } from "react";
 import { events, explain, post } from "../lib/client.ts";
@@ -100,6 +101,7 @@ export function Finder({sentence,papers,chosen,auto,update,choose}:Props) {
         {p.level !== "仅题录" && <p>{p.reason}</p>}
         {p.quote && <blockquote>“{p.quote}” {p.quotePage ? "（PDF 第 "+p.quotePage+" 页）" : "（摘要）"}</blockquote>}
       </>}
+      {p.quote && <ClaimAssessment sentence={sentence.text} source={p.quote} scope="引文范围"/>}
       <div className="actions">
         {/^https?:\/\//i.test(p.url) && <a target="_blank" rel="noopener noreferrer" href={p.url}>打开原文<Icon name="outside" size={14}/></a>}
         {p.verified && (chosen.includes(p.key) ? <b>已选用</b> : <>

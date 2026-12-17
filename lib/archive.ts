@@ -30,7 +30,8 @@ const paper=z.object({
   }),
   type:text,abstract:text,verified:z.boolean(),level:z.enum(["全文","仅摘要","仅题录"]),
   relation:z.enum(["supports","opposes","qualifies","unclear"]),reason:text,quote:text,quotePage:number.nullable(),
-  hasPdf:z.boolean(),citation:text.optional(),manual:z.boolean().optional()
+  hasPdf:z.boolean(),citation:text.optional(),manual:z.boolean().optional(),
+  userExcerpt:z.boolean().optional(),localPdf:text.regex(/^[a-f0-9]{64}$/).optional(),pdfOffset:number.max(200000).optional()
 });
 const review=z.object({
   checked:z.array(sid),dirty:z.array(sid),hidden:z.array(text),
@@ -46,6 +47,7 @@ const review=z.object({
 const contents=review.extend({
   name:text,draft:text,blocks:z.array(z.object({heading:z.boolean(),text})).optional(),excluded:z.array(text),
   demo:z.boolean(),doc:doc.optional(),index:number,online:z.boolean(),editing:text.optional(),
+  searchField:text.trim().min(1).max(48).optional(),
   evidence:z.array(z.object({
     sentenceId:z.union([sid,text.regex(/^removed-\d+$/)]),paper,confirmedByUser:z.boolean(),
     needsReview:z.boolean().optional(),original:text.optional()

@@ -27,6 +27,7 @@ export type Work = Review & {
   evidence:Evidence[];
   withdrawn:string[];
   results:Record<string,Paper[]>;
+  searchField?:string;
   online:boolean;
   other?:Review;
   editing?:string;

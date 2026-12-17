@@ -162,15 +162,50 @@ main > .mast { position: relative; z-index: 5 }
 .finder-status button { flex-shrink: 0 }
 .finder-results, .results-pane .access-form { margin-top: 24px }
 .finder-results > .warning { margin-top: 8px; font-size: 14px }
-.finder-results label:not(.file), .keyword-search small, .manual-entry .primary { display: block; margin-block: 12px; font-weight: 500 }
-.keyword-search { display: grid; align-items: end; grid-template-columns: minmax(0,1fr) auto; column-gap: 10px }
-.keyword-search small { grid-column: 1/-1; font-weight: 400 }
-.keyword-search label:not(.file), .keyword-search input[type=search] { margin-block: 0 }
-.keyword-search input[type=search] { margin-top: 7px; font-family: inherit }
-.keyword-search button { min-height: 46px }
+.finder-results label:not(.file), .manual-entry .primary { display: block; margin-block: 12px; font-weight: 500 }
 .finder-results .actions a { border: 0; padding-left: 0; color: var(--accent); margin-right: auto; background: transparent }
-.finder-results button, .finder-results .file { min-height: 42px }
+.finder-results .paper button, .finder-results .file { min-height: 42px }
 .finder-results .editor { margin-top: 12px }
+.relevance { display: flex; gap: 6px 10px; flex-wrap: wrap; align-items: center; font-size: 13px; color: var(--green); line-height: 1.6 }
+.relevance span { padding: 2px 8px; background: #edf5ef; border-radius: 4px }
+.filter-note { display: block; margin-top: 6px }
+.semantic-excerpt { margin: 12px 0; padding: 10px 14px; border-left: 2px solid var(--green); background: #f2f6f0; border-radius: 0 8px 8px 0 }
+.paper .semantic-excerpt small { color: var(--green) }
+.paper .semantic-excerpt p, .paper .claim-assessment p { margin: 5px 0; font-size: 14px; line-height: 1.65; overflow-wrap: anywhere }
+.claim-assessment { padding-block: 12px; font-size: 14px; line-height: 1.65 }
+.paper .claim-assessment h4 { font-weight: 500; font-size: 13px; margin: 0 0 4px; color: var(--soft) }
+.claim-assessment strong { font-size: 16px }
+.claim-finding { margin-block: 10px; border-left: 2px solid #b59b75; padding: 4px 12px; background: #fffefa }
+.claim-finding[data-state=conflict] { border-color: var(--accent) }
+.claim-finding[data-state=conflict] span { color: var(--accent) }
+.claim-finding[data-state=consistent] { border-color: var(--green) }
+.claim-finding b, .claim-finding span { display: block }
+.claim-finding summary, .literal-review summary { cursor: pointer; font-size: 13px; color: var(--accent) }
+.literal-review { border-top: 1px solid var(--line); padding: 10px 0 }
+.measurement-note { display: block; margin-top: 8px; line-height: 1.6 }
+.keyword-review { margin-top: 16px; padding: 16px; background: var(--page); border: 1px solid var(--line); border-radius: 12px; font-size: 14px; overflow-wrap: anywhere }
+.preview-tools { position: relative; min-height: 38px }
+.preview-tools:has(.action) summary { margin-right: 122px; min-height: 38px }
+.keyword-review .preview-tools .action { position: absolute; top: 0; right: 0; font-size: 14px; min-height: 36px; padding: 5px 10px; color: var(--accent); background: #fffefa; border: 1px solid var(--line) }
+.keyword-review .translation { background: #fffefa; padding: 14px; margin-block: 10px; border-radius: 8px }
+.keyword-review .translation p { max-height: 20em; overflow-y: auto; white-space: pre-line; margin-top: 8px; font-size: 14px; line-height: 1.8 }
+.keyword-review .translation .warning, .abstract-preview [role=alert] { color: var(--accent) }
+.keyword-review summary, .claim-finding summary {
+  display: inline-flex; align-items: center; gap: 5px; min-height: 30px; color: var(--accent); list-style: none;
+}
+.keyword-review summary::-webkit-details-marker, .claim-finding summary::-webkit-details-marker { display: none }
+.keyword-review h4 { margin: 16px 0 6px; font-weight: 600 }
+.keyword-review .review-point { padding: 10px 0; border-top: 1px solid var(--line) }
+.keyword-review .review-point div { display: flex; align-items: baseline; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px }
+.keyword-review .review-point small { color: var(--soft) }
+.keyword-review .review-point p, .keyword-review details p { max-height: 14em; overflow-y: auto; font-size: 13px; margin: 6px 0; line-height: 1.7 }
+.keyword-review textarea, .keyword-review input { display: block; margin-top: 6px; max-width: 100% }
+.keyword-review input { width: 120px; border: 1px solid var(--button-edge); border-radius: 9px; padding: 8px; font: inherit }
+@media (max-width:430px) {
+  .preview-tools:has(.action) summary { margin-right: 0 }
+  .keyword-review .preview-tools .action { position: static; margin-block: 4px }
+}
+.keyword-review .actions { justify-content: flex-end }
 .finder-results [role=status] { color: var(--soft); font-size: 14px }
 
 /* 稿件库与帮助页面 */

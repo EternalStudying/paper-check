@@ -35,7 +35,7 @@ try {
   await ready();
   assert.notEqual(docker("exec",container,"id","-u"),"0");
   docker("exec",container,"node","-e","if(require('node:fs').readdirSync('/app').some(f=>f.startsWith('.env')))process.exit(1)");
-  for (const path of ["/","/privacy","/guide","/art/mountains.webp","/fonts/titles.woff","/icon.svg","/ui-licenses.txt","/robots.txt"]) {
+  for (const path of ["/","/privacy","/guide","/pdfs","/art/folio.webp","/art/mountains.webp","/fonts/titles.woff","/icon.svg","/ui-licenses.txt","/robots.txt"]) {
     const r=await fetch(url+path);
     assert.equal(r.status,200,path);
     assert.ok((await r.arrayBuffer()).byteLength>20);
@@ -49,6 +49,7 @@ try {
   const status=async()=> (await fetch(url+"/api/status",{headers})).json();
   assert.deepEqual(await status(),{mode:"online",access:"locked"});
   assert.equal((await send("search",{})).status,401);
+  assert.equal((await send("translate",{abstract:"Testing access."})).status,401);
   const res=await send("session",{code});
   assert.equal(res.status,204);
   const cookie=res.headers.get("set-cookie");

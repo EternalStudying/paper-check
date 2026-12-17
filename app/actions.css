@@ -188,8 +188,13 @@ button, .file, .library-link, .guide-link, .actions a, [role=menuitem], .picker-
 }
 .export-notes { padding: 7px 11px 10px; margin-bottom: 5px; border-bottom: 1px solid var(--line) }
 .export-notes [role=menuitem] { color: var(--accent); font-size: 13px; min-height: 30px; margin-inline: -7px; padding: 5px 7px }
-.options-chapter, .options-sentence { min-width: var(--anchor-width); max-height: none; padding: 0; overflow: hidden }
+.options:has(.picker-list) { min-width: var(--anchor-width); max-height: none; padding: 0; overflow: hidden }
 .options-sentence { width: var(--anchor-width); max-width: calc(100vw - 24px) }
+.options-filter, .options-page { width: max(158px,var(--anchor-width)) }
+.options-scope { width: clamp(236px,var(--anchor-width),380px) }
+.options-scope .picker-item > :first-child { overflow-wrap: anywhere; min-width: 0 }
+.picker-scope [data-icon=book] { color: var(--accent) }
+.picker-page { font-variant-numeric: tabular-nums }
 .picker-list { overflow-y: auto; max-height: min(340px, var(--available-height) - 2px); overscroll-behavior: contain; padding: 5px; scroll-padding-block: 5px }
 .picker-item { justify-content: space-between; font-weight: 400 }
 .picker-item [data-icon=check] { display: block }
@@ -230,7 +235,7 @@ details[open] > summary [data-icon=down] { transform: rotate(180deg) }
   .workspace .mode-switch button { padding-inline: 8px }
 }
 @media (max-width: 800px) {
-  .workspace .chapters { flex: 1 1 100%; justify-content: space-between }
+  .workspace .toolbar .chapters { flex: 1 1 100%; justify-content: space-between }
   .workspace .picker-chapter { max-width: none; flex: 1 }
   .inline-tabs button svg { display: none }
   .mast .library-link { padding-inline: 12px }
@@ -295,4 +300,93 @@ details[open] > summary [data-icon=down] { transform: rotate(180deg) }
   .action, .popover > button, .file, .library-link, .picker { translate: none !important }
   .library-link svg, .guide-link svg, .sample svg, .file svg, .action-link svg, .source-sentence svg, .impact svg,
   .page-turn button svg, .inline-tabs svg { transform: none !important }
+}
+
+/* 检索区与文献库共享同一组输入、模式切换和快捷检索词。 */
+.results-pane, .pdf-library { container-type: inline-size; min-width: 0 }
+.results-pane .inline-tabs { flex-wrap: wrap; row-gap: 0 }
+@container (max-width: 495px) {
+  .results-pane .inline-tabs { gap: 0 12px; justify-content: space-between }
+  .results-pane .inline-tabs button { font-size: 13px; padding-inline: 0 }
+  .results-pane .inline-tabs button svg { display: none }
+}
+@container (max-width: 325px) {
+  .results-pane .inline-tabs { column-gap: 5px }
+  .results-pane .inline-tabs button { font-size: 12px }
+}
+.results-pane .window, .pdf-search {
+  background: #fffefa; padding: clamp(14px, 3.8cqi, 26px);
+  box-shadow: 0 2px 2px #39270505, 0 15px 32px -20px #4a30132b;
+}
+.manual-entry label:first-child { margin-top: 0 }
+.manual-entry .action { margin: 18px 0 0 auto }
+.search-modes button { font-size: 14px; padding-inline: 13px; min-height: 34px }
+.search-row { display: flex; align-items: stretch; gap: 10px; margin-top: 18px }
+.search-row input[type=search] {
+  font: 400 16px/1.6 -apple-system,"PingFang SC",sans-serif; background: #fff;
+  border: 1px solid var(--button-edge); padding: 10px 14px; min-width: 0; margin: 0;
+  box-shadow: inset 0 1px 3px #46351e08;
+}
+.search-row input[type=search]:focus, .publication-controls input[type=search]:focus, .year-bounds input:focus {
+  outline: 0; border-color: #b66d58; box-shadow: 0 0 0 3px #bd4d2614;
+}
+.search-row > .action { min-height: 48px; flex: none; font-size: 15px; padding-inline: 19px; border-radius: 12px }
+.search-field { position: relative; flex: 1; min-width: 0 }
+.search-field input::-webkit-search-cancel-button { appearance: none; display: none }
+.search-field .clear-search {
+  position: absolute; right: 5px; inset-block: 0; margin-block: auto;
+  width: 29px; height: 29px; min-height: 29px; padding: 0;
+}
+.search-field input[type=search]:not(:placeholder-shown) { padding-right: 36px }
+.search-row .primary:disabled { opacity: 1; background: #ad4734; border-color: #ad4734 }
+.query-suggestions { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 7px }
+.query-suggestions .action {
+  font-size: 13px; min-height: 32px; gap: 4px; padding: 4px 11px 4px 8px;
+  border-radius: 20px; box-shadow: none; background: #faf7f1; font-weight: 450;
+}
+.query-suggestions svg { color: var(--accent) }
+.publication-filters { margin: 20px 0 0; padding: 16px 0 0; min-width: 0; border: 0; border-top: 1px solid var(--line) }
+.publication-controls { display: grid; grid-template-columns: 1.2fr repeat(3,minmax(0,1fr)); gap: 12px }
+.publication-controls > * {
+  font-size: 13px; color: var(--soft); font-weight: 500; margin: 0; min-width: 0;
+}
+.publication-controls input[type=search], .year-bounds input, .picker-filter {
+  display: flex; min-width: 0; width: 100%; margin: 5px 0 0; gap: 5px; border: 1px solid var(--button-edge);
+  padding: 7px 11px; height: 41px; font: 450 14px/1.5 -apple-system,"PingFang SC",sans-serif;
+  border-radius: 10px; color: var(--body);
+}
+.publication-controls input::placeholder, .search-row input::placeholder, .year-bounds input::placeholder { color: #797063 }
+.filter-adjust, .year-bounds { display: flex; align-items: center; flex-wrap: wrap; gap: 8px }
+.filter-adjust { margin-top: 10px; justify-content: space-between }
+.filter-adjust .quiet { margin-left: auto; padding: 4px 6px; min-height: 34px; color: var(--soft); font-size: 13px }
+.year-bounds { color: var(--soft); font-size: 13px }
+.year-bounds input { width: 86px; margin: 0; text-align: center }
+.keyword-search input[aria-invalid=true] { border-color: var(--accent) }
+.query-preview, .semantic-notice, .keyword-search [role=alert] { display: block; font-size: 13px; line-height: 1.75; margin-top: 12px }
+.keyword-search [role=alert] { color: var(--accent) }
+.query-preview { display: flex; gap: 10px; color: var(--soft); align-items: baseline }
+.query-preview span { flex: none }
+.query-preview b { color: var(--body); font-weight: 450; overflow-wrap: anywhere }
+.query-preview + .semantic-notice { margin-top: 4px }
+.keyword-search + [role=status]:not(:empty) { margin-top: 20px }
+@container (max-width: 600px) {
+  .publication-controls { grid-template-columns: repeat(2,minmax(0,1fr)) }
+  .search-modes button { padding-inline: 10px; font-size: 13px }
+}
+@container (max-width: 430px) {
+  .search-row { gap: 7px; margin-top: 14px }
+  .search-row > .action { min-height: 44px; font-size: 14px; padding-inline: 12px; gap: 5px }
+  .search-row input[type=search] { padding: 8px 10px; font-size: 15px }
+  .keyword-search .search-modes { width: 100% }
+  .search-modes button { padding-inline: 6px; font-size: 13px; flex-grow: 1; gap: 4px }
+  .search-modes button svg { width: 15px }
+  .query-suggestions { gap: 6px }
+  .query-suggestions .action { font-size: 12px; min-height: 32px }
+  .publication-controls { gap: 8px 10px }
+  .publication-filters { margin-top: 15px; padding-top: 12px }
+  .year-bounds input { width: 72px }
+}
+@container (max-width: 360px) {
+  .search-modes button svg, .search-row > .action svg { display: none }
+  .picker-filter { padding-inline: 9px; font-size: 13px }
 }

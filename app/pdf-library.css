@@ -1,0 +1,122 @@
+.mast .pdf-nav { gap: 7px; font-size: 14px }
+.mast .pdf-nav svg { color: #837665; transition: transform .24s var(--settle) }
+.mast .pdf-nav:hover { color: var(--accent) }
+.mast .pdf-nav:hover svg { transform: rotate(-6deg) }
+.pdf-library { margin: 22px 0 44px; scroll-margin-top: 20px; overflow-wrap: anywhere }
+.pdf-collection { position: relative }
+.pdf-collection[data-drag=true]::after {
+  content: ""; pointer-events: none; position: absolute; inset: -6px; border: 2px dashed var(--accent);
+  border-radius: 18px; background: #b6342008;
+}
+.pdf-import, .pdf-options, .pdf-pagebar, .pdf-entry, .pdf-entry-actions, .pdf-pick, .pdf-results-heading {
+  display: flex; align-items: center; gap: 10px 14px;
+}
+.pdf-import, .pdf-entry, .pdf-results-heading, .pdf-options { justify-content: space-between }
+.pdf-import { margin: 0 0 15px }
+.pdf-import strong { font: 500 18px/1.55 var(--serif) }
+.pdf-library .pdf-upload { flex: none; overflow: hidden; border-radius: 26px; padding: 8px 16px }
+.pdf-import.empty {
+  --inset: clamp(26px,5cqi,58px);
+  background: #fffefa; position: relative; margin-bottom: 30px;
+  padding: 70px 48% 48px var(--inset); min-height: clamp(285px,33cqi,360px);
+  flex-direction: column; justify-content: center; align-items: flex-start;
+  box-shadow: var(--shadow),0 6px 0 -1px #fffdf9,0 6px 0 #e2d9cb;
+}
+.pdf-import.empty::after {
+  content: ""; position: absolute; right: 4%; width: 42%; top: 10%; height: 80%;
+  background: url(/art/folio.webp) center / contain no-repeat; mix-blend-mode: multiply; pointer-events: none;
+}
+.pdf-import.empty strong { font-size: clamp(21px,3cqi,31px); letter-spacing: .05em; color: var(--ink) }
+.pdf-import.empty p { font-size: clamp(14px,1.65cqi,17px); color: var(--body); margin-top: 10px }
+.pdf-import.empty small { font-size: 12px; line-height: 1.8; text-wrap: pretty }
+.pdf-import.empty .pdf-upload { padding: 11px 22px; margin: 14px 0 3px; font-size: 15px }
+.pdf-import.empty .pdf-upload svg { color: inherit; fill: none }
+.pdf-collection[data-drag=true] .pdf-import, .pdf-import.empty .pdf-upload:has(:enabled):hover { filter: brightness(1.06) }
+.pdf-status:not(:empty),.pdf-error,.pdf-hint { margin: 12px 0; font-size: 14px; line-height: 1.65 }
+.pdf-status { color: var(--green) }
+.pdf-library .pdf-error { color: var(--accent) }
+.pdf-hint { color: var(--soft); font-size: 13px; margin-top: 22px }
+.pdf-search { margin-bottom: 24px }
+.pdf-options { flex-wrap: wrap }
+.picker-scope { width: min(45%,320px); max-width: 100%; font-size: 14px }
+.pdf-results-heading { margin-bottom: 12px; color: var(--body); font-size: 14px; flex-wrap: wrap }
+.pdf-results-heading .action { color: var(--accent); padding-inline: 4px }
+.pdf-library .paper { background: #fffefa; border-radius: 14px; box-shadow: 0 4px 16px -9px #5d382018; padding: clamp(16px,3cqi,25px) }
+.pdf-library h3 { font: 500 18px/1.65 var(--serif); margin: 0 0 4px }
+.pdf-title { min-width: 0; flex: 1; padding-left: 34px; position: relative }
+.pdf-title > svg { color: var(--accent); position: absolute; left: 0; top: 4px }
+.pdf-entry-actions { flex: none; gap: 6px }
+.pdf-entry-actions .action { font-size: 14px }
+.pdf-entry-actions .icon { padding: 0; width: 38px }
+.pdf-entry-actions .outline svg { color: var(--accent) }
+.pdf-delete { flex-basis: 100%; padding-top: 4px; border-top: 1px solid var(--line) }
+.pdf-delete button+button { margin-left: 10px; color: var(--accent) }
+.pdf-entry:has(.pdf-delete) { flex-wrap: wrap }
+.pdf-hit > small { color: var(--green); display: block; margin-bottom: 5px }
+.pdf-hit .action { color: var(--accent) }
+.pdf-library mark { background: #ffe9ab; color: inherit; border-radius: 2px }
+.pdf-library mark[data-focus=yes] { background: #ffce8e; box-shadow: 0 1px #b85423 }
+.pdf-pagebar { margin-top: 12px; gap: 8px; flex-wrap: wrap; justify-content: space-between }
+.pdf-reader .pdf-back { color: var(--soft); padding-inline: 8px; margin: -6px 0 8px -8px }
+.pdf-preview, .pdf-reader .pdf-pick button { color: var(--accent); padding: 6px 9px }
+.pdf-reader .pdf-preview[aria-expanded=true] { background: var(--wash) }
+.pdf-plaintext, .pdf-image {
+  background: #fff; border: 1px solid var(--line); border-radius: 9px; margin-top: 14px;
+  overflow: auto; max-height: min(48vh,500px);
+}
+.pdf-plaintext { position: relative; font: 16px/1.95 var(--serif); color: var(--ink); white-space: pre-wrap; padding: 16px 20px }
+.pdf-image { max-height: 75vh }
+.pdf-image canvas { width: 100%; height: auto; vertical-align: middle }
+.pdf-reader .actions { gap: 8px; flex-wrap: wrap }
+.pdf-reader .actions .pdf-next { margin: 0 auto 0 0; color: var(--accent); padding-inline: 6px }
+.pdf-reader .actions a { font-size: 14px }
+.pdf-links a span { white-space: nowrap }
+.pdf-reader label { display: block; margin-top: 18px; font-weight: 500; font-size: 14px }
+.pdf-reader textarea { resize: vertical }
+.pdf-pick { margin-top: 22px; padding-top: 12px; border-top: 1px solid var(--line); gap: 3px; flex-wrap: wrap }
+.pdf-pick strong { margin-right: auto }
+@container (max-width: 680px) {
+  .pdf-library .pdf-import.empty {
+    align-items: center; text-align: center; padding: 30px 20px 24px; min-height: unset;
+  }
+  .pdf-import.empty::after { position: static; order: -1; width: min(260px,80%); height: auto; aspect-ratio: 2.25 }
+  .pdf-import.empty strong { font-size: 21px }
+  .pdf-import.empty p { margin-top: 5px }
+  .pdf-import.empty .pdf-upload { margin: 6px 0; min-height: 42px }
+  .pdf-import.empty small { max-width: 25em; text-wrap: balance }
+  .pdf-reader .actions a { padding-inline: 9px; font-size: 13px }
+  .pdf-entry { flex-direction: column; align-items: flex-start }
+  .pdf-entry-actions { width: 100%; justify-content: space-between }
+  .pdf-title { padding-left: 28px }
+  .pdf-library h3, .records .pdf-library .paper h3 { font-size: 17px }
+  .pdf-plaintext { padding: 12px 14px; font-size: 15px }
+  .pdf-pick { font-size: 14px }
+}
+@container (max-width: 435px) {
+  .pdf-import strong { font-size: 16px }
+  .pdf-options .mode-switch, .picker-scope { width: 100% }
+  .pdf-reader .chapters { gap: 1px }
+  .pdf-reader .pdf-links a span { display: none }
+  .pdf-reader .pdf-links a { flex: none }
+  .pdf-reader .pdf-links .pdf-next { padding-inline: 2px; gap: 2px; font-size: 13px }
+  .pdf-reader .picker-page { padding: 6px 8px; gap: 4px; font-size: 13px }
+  .pdf-reader .pdf-preview { font-size: 13px; padding: 5px }
+  .pdf-pick strong { flex-basis: 100% }
+  .pdf-pick .action { font-size: 13px; padding-inline: 6px }
+  .pdf-hint { font-size: 12px }
+}
+@container (max-width: 340px) {
+  .pdf-reader .pdf-preview svg, .pdf-pick .action svg { display: none }
+  .pdf-reader .chapters .quiet { width: 29px }
+  .pdf-reader .pdf-links { gap: 5px }
+  .pdf-reader .pdf-links .pdf-next svg { display: none }
+}
+@media (max-width:740px) {
+  .mast .pdf-nav { font-size: 13px }
+  .mast .pdf-nav svg, .mast nav:has(.pdf-nav) .guide-link { display: none }
+}
+@media (max-width:390px) {
+  .mast nav:has(.pdf-nav) .library-link svg { display:none }
+  .mast nav:has(.pdf-nav) { gap: 8px }
+  .mast nav:has(.pdf-nav) .library-link { padding-inline: 6px }
+}

@@ -19,7 +19,7 @@ function EvidenceRow({item:e,sentences,items,review,locate}:Omit<EvidenceProps,"
   const canChoose=(s:Sentence)=>!items.some(other=>other!==e && other.paper.key===p.key && other.sentenceId===s.id);
   return <section className="paper">
     <div className="paper-meta">
-      <small>{p.manual?"手动录入":(p.verified?"已查到题录":"未核实")+" · "+p.level} · {e.confirmedByUser?"本人确认":"AI 判断"}</small>
+      <small>{p.localPdf?"PDF 文献库":p.manual?"手动录入":(p.verified?"已查到题录":"未核实")+" · "+p.level} · {e.confirmedByUser?"本人确认":"AI 判断"}</small>
       <strong className={e.needsReview?"danger":"approved"}>{e.needsReview?(sentence?"待确认":"待关联"):"已选用"}</strong>
     </div>
     {sentence ? <button className="source-sentence" onClick={()=>locate(sentence.id)} title="定位原句">
@@ -31,8 +31,10 @@ function EvidenceRow({item:e,sentences,items,review,locate}:Omit<EvidenceProps,"
       </div>
     </>}
     <p className="secondary">{formatReference(p)}</p>
-    {p.quote && <blockquote>{p.quote} {p.quotePage && "（PDF 第 "+p.quotePage+" 页）"}</blockquote>}
+    {p.quote && <blockquote>{p.userExcerpt && "本人摘录 · "}{p.quote} {p.quotePage && "（PDF 第 "+p.quotePage+" 页）"}</blockquote>}
     <div className="actions">
+      {p.localPdf && p.quotePage && <a href={"/pdfs#"+p.localPdf+"/"+p.quotePage+(p.pdfOffset===undefined?"":"/"+p.pdfOffset+"/"+p.quote.length)} target="_blank" rel="noopener noreferrer">
+        定位第 {p.quotePage} 页<Icon name="outside" size={14}/></a>}
       {/^https?:\/\//i.test(p.url) && <a href={p.url} target="_blank" rel="noopener noreferrer">原文<Icon name="outside" size={14}/></a>}
       {e.needsReview && <Button variant="primary" disabled={!sentence && !id} onClick={()=>review(e,true,id)}><Icon name="check" size={16}/>确认支持</Button>}
       <Button variant="quiet" onClick={()=>review(e,false)}>移除关联</Button>

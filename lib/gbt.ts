@@ -44,7 +44,7 @@ const authorText = (a: Author) => {
 
 const TYPE: Record<string, string> = {
   article: "J", "journal-article": "J", review: "J", book: "M", monograph: "M", "book-chapter": "M",
-  dissertation: "D", "proceedings-article": "C", report: "R", preprint: "EB/OL", "posted-content": "EB/OL",
+  dissertation: "D", "proceedings-article": "C", "conference-paper": "C", report: "R", preprint: "EB/OL", "posted-content": "EB/OL",
 };
 
 /** GB/T 7714 顺序编码制条目。缺的字段直接略去，不编造。 */

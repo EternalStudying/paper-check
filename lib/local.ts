@@ -49,17 +49,22 @@ export function inspectLocally(doc:Doc, targets:Sentence[], context:string) {
 }
 
 /** 只接收作者交叉核对过的条目和摘录，不能升级为数据库核实或 AI 阅读。 */
-export function manualPaper(raw:string, quote:string):Paper {
+export function manualReference(raw:string):Paper {
   const citation = raw.trim().replace(/^[[［【]\s*\d+\s*[\]］】]\s*/,"");
   const title = referenceTitle(citation);
   const year = Number(citation.split(/[\]］】]/).at(-1)?.match(/(?:19|20)\d{2}/)?.[0]);
   if (/[\r\n]/.test(citation) || citation.length > 1500 || !year || !norm(title) || title === citation)
     throw new Error("请按一行填写作者、题名、文献类型和年份，如「作者. 题名[J]. 刊名, 2024.」。");
-  if (norm(quote).length < 4 || quote.length > 1000) throw new Error("请摘录 4 至 1000 字的原文依据，便于复查。");
   if (placeholderReference(citation)) throw new Error("条目仍有虚构或占位标记，请核对原文后再录入。");
   return pasteCitation(citation,{
     key:"manual:"+norm(title)+":"+year,title,year,venue:"",type:"",authors:[],volume:"",issue:"",pages:"",
     verified:false,doi:"",url:"",level:"仅题录",relation:"unclear",reason:"作者自行阅读并摘录，未联网核实。",
-    quote:quote.trim(),quotePage:null,hasPdf:false,abstract:"",manual:true
+    quote:"",quotePage:null,hasPdf:false,abstract:"",manual:true
   });
+}
+
+export function manualPaper(raw:string,quote:string):Paper {
+  const paper=manualReference(raw);
+  if (norm(quote).length < 4 || quote.length > 1000) throw new Error("请摘录 4 至 1000 字的原文依据，便于复查。");
+  return {...paper,quote:quote.trim()};
 }

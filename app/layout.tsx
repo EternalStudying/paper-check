@@ -4,6 +4,7 @@ import "@fontsource/noto-serif-sc/500.css";
 import "./style.css";
 import "./workspace.css";
 import "./actions.css";
+import "./pdf-library.css";
 
 export const viewport: Viewport = {themeColor:"#faf8f2",colorScheme:"light"};
 export const metadata: Metadata = {
