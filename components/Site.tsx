@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { Icon } from "./Icon.tsx";
 
 export function Header({children,onHome,onLibrary,inside,location}:{
-  children?:ReactNode;onHome?:()=>void;onLibrary?:()=>void;inside?:boolean;location?:"library"|"guide"|"privacy";
+  children?:ReactNode;onHome?:()=>void;onLibrary?:()=>void;inside?:boolean;location?:"library"|"guide"|"privacy"|"pdfs";
 }) {
   return <header className="mast">
     <a className="brand" href="/" onClick={e=>{
@@ -13,6 +13,7 @@ export function Header({children,onHome,onLibrary,inside,location}:{
     <nav aria-label="主导航">
       {!inside && <a className="guide-link" href="/guide" aria-current={location==="guide"?"page":undefined}>
         <Icon name="book" size={17}/>使用指南</a>}
+      {!inside && location!=="pdfs" && <a className="pdf-nav" href="/pdfs"><Icon name="sources" size={17}/>PDF 文献库</a>}
       {location!=="library" && <a className="library-link" href="/#library" onClick={e=>{
         if(onLibrary && !e.ctrlKey && !e.metaKey && !e.shiftKey) {e.preventDefault();onLibrary();}
       }}><Icon name="folder" size={17}/>我的稿件</a>}

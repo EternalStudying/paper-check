@@ -28,7 +28,7 @@ export function reviewReport(doc:Doc, work:{
         lines.push("  "+c.marker+" "+c.detail);
       for(const e of work.evidence.filter(e=>e.sentenceId===s.id)) {
         const p = e.paper;
-        const source = p.manual ? "手动摘录，未联网核实" : (p.verified ? "已查到题录" : "未核实")+" · "+p.level;
+        const source = p.localPdf ? "PDF 文献库摘录，题录由本人填写" : p.manual ? "手动摘录，未联网核实" : (p.verified ? "已查到题录" : "未核实")+" · "+p.level;
         lines.push("  "+(counts(e) ? "已选用" : "待复核，不写入论文")+" · "+source+" · "+(e.confirmedByUser?"作者确认":"模型判断"),
           "  "+formatReference(p));
         if (p.quote) lines.push("  依据"+(p.quotePage ? "（PDF 第 "+p.quotePage+" 页）" : "")+"　"+p.quote);

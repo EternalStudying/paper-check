@@ -52,6 +52,8 @@ export type Paper = {
   citation?: string;
   manual?: boolean;
   userExcerpt?: boolean;
+  localPdf?:string;
+  pdfOffset?:number;
 };
 
 /** 用户为某个论断选用的一条证据 */

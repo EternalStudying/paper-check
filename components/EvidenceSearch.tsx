@@ -1,6 +1,7 @@
 import { Button, Choices } from "./Actions.tsx";
 import { useState } from "react";
 import { Finder } from "./Finder.tsx";
+import { PdfLibrary } from "./PdfLibrary.tsx";
 import { LocalFinder } from "./LocalFinder.tsx";
 import { Icon } from "./Icon.tsx";
 import { counts } from "../lib/desk.ts";
@@ -19,7 +20,7 @@ export function EvidenceSearch({sentence,work,service,back,grant,choose,update,s
   const [tab,setTab]=useState(intelligent?"智能检索":service.access==="locked"?"手动录入":"关键词检索");
   const [auto,setAuto]=useState(start);
   const chosen=work.evidence.filter(e=>e.sentenceId===sentence.id && counts(e)).map(e=>e.paper.key);
-  const options=intelligent?["智能检索","关键词检索","手动录入"]:["关键词检索","手动录入"];
+  const options=[...(intelligent?["智能检索"]:[]),"关键词检索","PDF 文献库","手动录入"];
   return <section className="records discovery">
     <div className="query-intro">
       <Button variant="quiet" onClick={back}><Icon name="back" size={16}/>返回原句</Button>
@@ -29,7 +30,8 @@ export function EvidenceSearch({sentence,work,service,back,grant,choose,update,s
     <div className="results-pane">
       <Choices className="inline-tabs" label="证据来源" value={tab} options={options.map(t=>({value:t,label:t}))}
         choose={next=>{setAuto(false);setTab(next);}}/>
-      {service.access==="locked" && tab!=="手动录入" ?
+      {tab==="PDF 文献库" ? <PdfLibrary sentence={sentence.text} choose={choose} chosen={chosen}/> :
+        service.access==="locked" && tab!=="手动录入" ?
         <AccessForm onGrant={grant}/> :
         tab==="智能检索" && intelligent ?
         <Finder sentence={sentence} papers={work.results[sentence.id]||[]} chosen={chosen} auto={auto} update={update} choose={choose}/> :

@@ -1,0 +1,70 @@
+.mast .pdf-nav { display: inline-flex; align-items: center; gap: 7px; font-size: 14px }
+.mast .pdf-nav svg { color: var(--accent) }
+.pdf-library { margin: 22px 0 56px; min-width: 0; scroll-margin-top: 20px; overflow-wrap: anywhere }
+.pdf-import,.pdf-options,.pdf-query,.pdf-pagebar,.pdf-entry,.pdf-entry-actions,.pdf-pick,.pdf-results-heading,.pdf-suggest {
+  display: flex; align-items: center; gap: 10px 14px
+}
+.pdf-import,.pdf-entry,.pdf-results-heading { justify-content: space-between }
+.pdf-import { background: #fffdf9; border: 1px dashed #c8b7a0; padding: 18px 20px; border-radius: 12px }
+.pdf-import.empty { min-height: 195px; flex-direction: column; text-align: center; justify-content: center; gap: 18px }
+.pdf-import.empty strong { font: 500 22px/1.65 var(--serif) }
+.pdf-import.dragging { background: #f9ece3; border-color: var(--accent) }
+.pdf-import small { display: block; margin-top: 4px; line-height: 1.7 }
+.pdf-library .pdf-upload { flex: none; position: relative; overflow: hidden }
+.pdf-status:not(:empty),.pdf-error,.pdf-hint { margin: 12px 0; font-size: 14px; line-height: 1.65 }
+.pdf-status { color: var(--green) }
+.pdf-library .pdf-error { color: var(--accent) }
+.pdf-hint { color: var(--soft) }
+.pdf-search { padding: 18px 0; border-bottom: 1px solid var(--line); margin-bottom: 18px }
+.pdf-search input[type=search] { min-width: 0; margin: 0; font-family: inherit }
+.pdf-query .primary { flex: none; min-height: 48px }
+.pdf-options,.pdf-suggest,.pdf-pagebar,.pdf-pick,.pdf-entry-actions { flex-wrap: wrap; margin-top: 12px; font-size: 14px }
+.pdf-library select { font: inherit; border: 1px solid var(--line); border-radius: 8px; background: #fffefa; color: var(--body); min-height: 40px; padding: 6px 10px; max-width: 100%; text-overflow: ellipsis }
+.pdf-options select { max-width: min(100%,260px) }
+.pdf-options label { display: inline-flex; align-items:center; gap: 5px; cursor: pointer }
+.pdf-options input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--accent) }
+.pdf-library .text-button { color: var(--accent); display: inline-flex; align-items: center; gap: 4px; min-height: 32px; font-size: 14px }
+.pdf-suggest .text-button { border: 1px solid var(--line); padding: 3px 10px; line-height: 1.45; border-radius: 24px; background: #fffefa }
+.pdf-entry>div:first-child { min-width: 0; flex: 1 }
+.pdf-entry-actions { flex-shrink: 0; margin: 0; gap: 5px }
+.pdf-delete { flex-basis: 100% }
+.pdf-delete button+button { margin-left: 10px; color: var(--accent) }
+.pdf-entry:has(.pdf-delete) { flex-wrap: wrap }
+.pdf-library h3 { font-family: var(--serif); font-size: 18px; font-weight: 500 }
+.pdf-hit>small { color: var(--green) }
+.pdf-library mark { background: #ffe9ab; color: inherit; border-radius: 2px }
+.pdf-library mark[data-focus=yes] { background: #ffce8e; box-shadow: 0 1px #b85423 }
+.pdf-pagebar { gap: 8px }
+.pdf-pagebar .text-button { margin-left: auto }
+.pdf-pagebar .action { padding: 6px 10px }
+.pdf-plaintext,.pdf-image { background: #fff; border: 1px solid var(--line); border-radius: 8px; margin-top: 14px; overflow: auto; max-height: min(48vh,500px) }
+.pdf-plaintext { position: relative; font: 16px/1.95 var(--serif); color: var(--ink); white-space: pre-wrap; padding: 16px 20px }
+.pdf-image { max-height: 75vh }
+.pdf-image canvas { width: 100%; height: auto; vertical-align: middle }
+.pdf-reader .actions { gap: 10px; flex-wrap: wrap }
+.pdf-reader .actions a { font-size: 14px }
+.pdf-reader label { display: block; margin-top: 18px; font-weight: 500; font-size: 14px }
+.pdf-reader textarea { resize: vertical }
+.pdf-pick { margin-top: 22px; padding-top: 12px; border-top: 1px solid var(--line) }
+.results-pane .inline-tabs { flex-wrap: wrap; row-gap: 2px }
+@media(max-width:740px) {
+  .mast .pdf-nav { font-size: 13px }
+  .mast .pdf-nav svg, .mast nav:has(.pdf-nav) .guide-link { display: none }
+  .pdf-entry, .pdf-import { flex-direction: column; align-items: flex-start }
+  .pdf-import.empty { align-items: center }
+  .pdf-import { padding: 16px }
+  .pdf-query { gap: 8px }
+  .pdf-query .primary { padding-inline: 12px; font-size: 14px }
+  .pdf-query .primary svg { display: none }
+  .pdf-search input[type=search] { padding-inline: 9px; font-size: 15px }
+  .pdf-plaintext { padding: 12px 14px; font-size: 15px }
+  .pdf-pagebar select { padding: 3px; font-size: 13px }
+  .pdf-pagebar .text-button { font-size: 13px }
+  .results-pane .inline-tabs { gap: 0 13px }
+  .results-pane .inline-tabs button { font-size: 13px }
+}
+@media(max-width:390px) {
+  .mast nav:has(.pdf-nav) .library-link svg { display:none }
+  .mast nav:has(.pdf-nav) { gap: 8px }
+  .mast nav:has(.pdf-nav) .library-link { padding-inline: 6px }
+}
