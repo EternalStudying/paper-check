@@ -10,6 +10,7 @@
 !components/
 !components/**
 !public/
+!public/ui-licenses.txt
 !public/art/
 !public/art/chapters.webp
 !public/art/mist.webp

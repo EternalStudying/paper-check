@@ -1,3 +1,4 @@
+import { Button } from "./Actions.tsx";
 import { useEffect, useRef, type ReactNode } from "react";
 import { KIND_LABEL, type Diagnostic, type Sentence } from "../lib/types.ts";
 import { Proof, type ProofHandle } from "./Proof.tsx";
@@ -63,15 +64,15 @@ export function Review({w,sections,supports,busy,change,toggle,find,select,mode,
         {mode}{compile}
         {privacy}
       </div>
-      {!!skipped.length && <details className="skipped"><summary>{skipped.length} 处引用未完成核对</summary>
+      {!!skipped.length && <details className="skipped"><summary><Icon name="warning" size={16}/>{skipped.length} 处引用未完成核对<Icon name="down" size={15}/></summary>
         {[...new Set(skipped.map(c=>[c.marker,c.reference,c.detail].filter(Boolean).join(" ")))].map(text=><p key={text}>{text}</p>)}
       </details>}
       <Proof ref={proof} key={w.id+w.index+String(w.online)} doc={doc} sentences={sentences} issues={shown} dirty={w.dirty}
         marked={marked} busy={busy} change={change} find={find} toggle={toggle}/>
       {sections.length>1 && <div className="page-turn">
-        <button className="quiet" disabled={!w.index || busy} onClick={()=>select(w.index-1)}><Icon name="prev"/>上一节</button>
+        <Button variant="quiet" disabled={!w.index || busy} onClick={()=>select(w.index-1)}><Icon name="prev"/>上一节</Button>
         <small>{w.index+1} / {sections.length}</small>
-        <button className="quiet" disabled={w.index===sections.length-1 || busy} onClick={()=>select(w.index+1)}>下一节<Icon name="next"/></button>
+        <Button variant="quiet" disabled={w.index===sections.length-1 || busy} onClick={()=>select(w.index+1)}>下一节<Icon name="next"/></Button>
       </div>}
     </div>
   </section>;

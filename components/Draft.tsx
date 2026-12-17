@@ -1,3 +1,4 @@
+import { Button } from "./Actions.tsx";
 import { useRef, useState, type ReactNode } from "react";
 import type { Work } from "../lib/work.ts";
 import { Icon } from "./Icon.tsx";
@@ -36,13 +37,13 @@ export function Draft({work,disabled,uploading,total,sections,change,select,exam
       }}>
       <div className="paper-head">
         <h2>论文初稿</h2>
-        {!work.draft.trim() && <button className="quiet sample" disabled={disabled} onClick={example}><Icon name="sample" size={16}/>查看示例</button>}
-        <label className="file"><Icon name="upload" size={16}/>{uploading?"正在导入":"导入文件"}
+        {!work.draft.trim() && <Button variant="quiet" className="sample" disabled={disabled} onClick={example}><Icon name="sample" size={17}/>查看示例</Button>}
+        <label className="file" aria-busy={uploading}><Icon name={uploading?"loading":"upload"} size={17}/>{uploading?"正在导入":"导入文件"}
           <input type="file" accept=".docx,.txt" aria-label="导入文件" disabled={disabled} onChange={e=>{
             const files=[...(e.target.files??[])];e.target.value="";if(files.length)upload(files);
           }}/></label>
-        {!!work.draft && <button className="icon quiet" aria-label={expanded?"退出专注编辑":"专注编辑"} title={expanded?"退出专注编辑":"专注编辑"} onClick={expand}>
-          <Icon name={expanded?"reduce":"expand"}/></button>}
+        {!!work.draft && <Button variant="quiet" className="icon" aria-label={expanded?"退出专注编辑":"专注编辑"} title={expanded?"退出专注编辑":"专注编辑"} onClick={expand}>
+          <Icon name={expanded?"reduce":"expand"}/></Button>}
       </div>
       <textarea ref={area} className="draft" aria-label="论文原文" placeholder="粘贴正文，或拖入 Word、TXT 文件" readOnly={disabled} spellCheck={false}
         value={work.draft} onChange={e=>change(e.target.value)} onKeyDown={e=>{

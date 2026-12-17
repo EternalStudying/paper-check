@@ -14,9 +14,12 @@
     "check": "npm run typecheck && npm test && npm run build"
   },
   "dependencies": {
+    "@base-ui/react": "^1.9.0",
     "@fontsource/noto-serif-sc": "^5.3.2",
     "docx": "^9.16.2",
+    "lucide-react": "^1.94.0",
     "mammoth": "^1.13.1",
+    "motion": "^15.0.3",
     "next": "^16.5.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

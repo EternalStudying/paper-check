@@ -1,3 +1,4 @@
+import { Button, Choices } from "./Actions.tsx";
 import { useState } from "react";
 import { Finder } from "./Finder.tsx";
 import { LocalFinder } from "./LocalFinder.tsx";
@@ -20,14 +21,13 @@ export function EvidenceSearch({sentence,work,service,back,grant,choose,update,s
   const options=intelligent?["智能检索","关键词检索","手动录入"]:["关键词检索","手动录入"];
   return <section className="records discovery">
     <div className="query-intro">
-      <button className="quiet" onClick={back}><Icon name="back" size={16}/>返回原句</button>
+      <Button variant="quiet" onClick={back}><Icon name="back" size={16}/>返回原句</Button>
       <h2>找证据</h2>
       <blockquote>{sentence.text}</blockquote>
     </div>
     <div className="results-pane">
-      <div className="inline-tabs" role="group" aria-label="证据来源">
-        {options.map(t=><button key={t} aria-pressed={tab===t} onClick={()=>{setAuto(false);setTab(t);}}>{t}</button>)}
-      </div>
+      <Choices className="inline-tabs" label="证据来源" value={tab} options={options.map(t=>({value:t,label:t}))}
+        choose={next=>{setAuto(false);setTab(next);}}/>
       {service.access==="locked" && tab!=="手动录入" ?
         <AccessForm onGrant={grant}/> :
         tab==="智能检索" && intelligent ?

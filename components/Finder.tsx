@@ -1,3 +1,4 @@
+import { Button } from "./Actions.tsx";
 import { useEffect, useRef, useState } from "react";
 import { events, explain, post } from "../lib/client.ts";
 import { norm } from "../lib/text.ts";
@@ -82,9 +83,9 @@ export function Finder({sentence,papers,chosen,auto,update,choose}:Props) {
   }
   return <div className="finder-results">
     <div className="finder-status">
-      <span role="status">{busy && <i/>}{stage || (papers.length ? papers.length+" 篇候选文献" : "")}</span>
-      {busy ? <button onClick={stop}>停止查找</button> :
-        <button className="primary" onClick={search}><Icon name="search" size={16}/>{papers.length?"继续找":"开始检索"}</button>}
+      <span role="status">{busy && <Icon name="loading" size={16}/>}{stage || (papers.length ? papers.length+" 篇候选文献" : "")}</span>
+      {busy ? <Button onClick={stop}>停止查找</Button> :
+        <Button variant="primary" onClick={search}><Icon name="search" size={16}/>{papers.length?"继续找":"开始检索"}</Button>}
     </div>
     {notices.map(n => <p className="warning" key={n}>{n}</p>)}
     {papers.map(p => <section className="paper" key={p.key}>
@@ -103,9 +104,9 @@ export function Finder({sentence,papers,chosen,auto,update,choose}:Props) {
         {/^https?:\/\//i.test(p.url) && <a target="_blank" rel="noopener noreferrer" href={p.url}>打开原文<Icon name="outside" size={14}/></a>}
         {p.verified && (chosen.includes(p.key) ? <b>已选用</b> : <>
           {p.relation === "supports" && p.level !== "仅题录" &&
-            <button disabled={busy} className="primary" onClick={() => choose(p,false)}>选用</button>}
+            <Button disabled={busy} variant="primary" onClick={() => choose(p,false)}>选用</Button>}
           {p.relation !== "opposes" && (p.relation === "unclear" || p.relation === "qualifies" || p.level === "仅题录") &&
-            <button disabled={busy} onClick={() => choose(p,true)}>我读过了，它支持这句</button>}
+            <Button disabled={busy} onClick={() => choose(p,true)}>我读过了，它支持这句</Button>}
           {p.level !== "全文" && <label className="file">上传 PDF<input disabled={busy} type="file" accept=".pdf"
             onChange={e => {const file = e.target.files?.[0];e.target.value="";if(file) upload(p,file);}}/></label>}
         </>)}
@@ -122,17 +123,17 @@ function Paste({paper,busy,choose}:{paper:Paper;busy:boolean;choose:Props["choos
   const [text,setText] = useState("");
   const [error,setError] = useState("");
   const site = siteOf(paper.url);
-  if (!open) return <button disabled={busy} onClick={() => setOpen(true)}>我读过了，它支持这句</button>;
+  if (!open) return <Button disabled={busy} onClick={() => setOpen(true)}>我读过了，它支持这句</Button>;
   return <div className="editor">
     <p>在{site}点“引用”，把 GB/T 7714 格式粘贴到这里。</p>
     <textarea aria-label="粘贴引用格式" autoFocus value={text} placeholder="作者. 题名[J]. 刊名, 年份, 卷(期): 页码."
       onChange={e => {setText(e.target.value);setError("");}}/>
     {error && <p role="alert">{error}</p>}
     <div className="actions">
-      <button className="primary" disabled={busy || !text.trim()} onClick={() => {
+      <Button variant="primary" disabled={busy || !text.trim()} onClick={() => {
         try { choose(pasteCitation(text,paper),true); } catch (e) { setError(explain(e)); }
-      }}>选用</button>
-      <button onClick={() => setOpen(false)}>取消</button>
+      }}>选用</Button>
+      <Button onClick={() => setOpen(false)}>取消</Button>
     </div>
   </div>;
 }

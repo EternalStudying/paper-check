@@ -1,12 +1,13 @@
 "use client";
 
+import { Button, SelectionMark } from "../components/Actions.tsx";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Header, Footer } from "../components/Site.tsx";
 import { Draft } from "../components/Draft.tsx";
 import { Review } from "../components/Review.tsx";
 import { Library } from "../components/Library.tsx";
 import { useLibrary } from "../components/useLibrary.ts";
-import { AccessForm, CompileButton, ModeSwitch, NoticeBar } from "../components/Controls.tsx";
+import { AccessForm, CompileButton, ModeSwitch, NoticeBar, type CompileProgress } from "../components/Controls.tsx";
 import { EvidenceList, Withdraw } from "../components/EvidenceList.tsx";
 import { EvidenceSearch } from "../components/EvidenceSearch.tsx";
 import { Export, download } from "../components/Export.tsx";
@@ -32,7 +33,7 @@ export default function Page() {
   const [error,setError]=useState("");
   const [warning,setWarning]=useState("");
   const [uploading,setUploading]=useState(false);
-  const [progress,setProgress]=useState("");
+  const [progress,setProgress]=useState<CompileProgress>();
   const [authorize,setAuthorize]=useState(false);
   const [history,setHistory]=useState<History>(emptyHistory);
   const startSearch=useRef(false);
@@ -58,6 +59,7 @@ export default function Page() {
   const lost=collapsed(supports,withdrawn);
   const pending=w.evidence.filter(e=>e.needsReview).length;
   const changed=sentences.filter(s=>w.dirty.includes(s.id));
+  const tool=view==="search"?"review":view;
   const compiled=!!sentences.length && sentences.every(s=>w.checked.includes(s.id));
   const finding=all.find(s=>s.id===route.sid);
   const busy=!ready || uploading || !!progress;
@@ -69,7 +71,7 @@ export default function Page() {
   function stop() {
     running.current?.abort();
     running.current=null;
-    setProgress("");
+    setProgress(undefined);
     setUploading(false);
   }
   useEffect(()=>{
@@ -195,7 +197,7 @@ export default function Page() {
     try {
       for (const step of plan) {
         index=step.index;
-        setProgress(full?"正在编译 "+(done+1)+" / "+plan.length:"正在编译");
+        setProgress({current:done+1,total:plan.length});
         const result=await check(next,doc,step.targets,request.signal);
         request.signal.throwIfAborted();
         result.warnings.forEach(s=>warnings.add(s));
@@ -212,7 +214,7 @@ export default function Page() {
     } finally {
       if (running.current===request) {
         running.current=null;
-        setProgress("");
+        setProgress(undefined);
         if (done) setHistory(emptyHistory);
       }
     }
@@ -271,15 +273,13 @@ export default function Page() {
     }catch(e){setError(explain(e));}
   }
   const controls=<ModeSwitch online={w.online} disabled={busy} service={service} archived={archived} change={mode} unlock={()=>setAuthorize(!authorize)}/>;
-  const run=savedOnly?null:<CompileButton disabled={busy || oversized || !w.draft.trim()} busy={progress} multiple={sections.length>1}
+  const run=savedOnly?null:<CompileButton disabled={busy || oversized || !w.draft.trim()} progress={progress} multiple={sections.length>1}
     label={!w.doc?sections.length>1?"编译本节":"编译论证":compiled?"重新编译":sections.length>1?"编译本节":"编译论证"}
     run={compile} stop={cancelCompile}/>;
-  const consent=service.mode==="mock"?"模拟环境，仅使用示例数据":w.online?"编译时全文会发给 DeepSeek":"仅在本浏览器检查";
-  const privacy=<div className="privacy">
-    {authorize && service.access==="locked" ? <AccessForm onGrant={grant} cancel={()=>setAuthorize(false)}/> :
-     service.offline ? <><span>联网服务暂不可用</span><button className="text-button" onClick={reconnect}>重试</button></> :
-     <a href="/privacy"><Icon name="lock" size={14}/>{consent}</a>}
-  </div>;
+  const privacyContent=authorize && service.access==="locked" ? <AccessForm onGrant={grant} cancel={()=>setAuthorize(false)}/> :
+    service.offline ? <><span>联网服务暂不可用</span><button className="text-button" onClick={reconnect}>重试</button></> :
+    service.mode==="mock" ? <a href="/privacy"><Icon name="lock" size={14}/>模拟环境，仅使用示例数据</a> : null;
+  const privacy=privacyContent && <div className="privacy">{privacyContent}</div>;
   const notices=<>
     {oversized && <NoticeBar warning>全文超过 6 万字，请删减 {(w.draft.length-LIMITS.context).toLocaleString("zh-CN")} 字或拆成多份稿件。</NoticeBar>}
     {error && <NoticeBar warning close={()=>setError("")}>{error}</NoticeBar>}
@@ -293,7 +293,7 @@ export default function Page() {
     <Header onHome={homePage} onLibrary={openLibrary} inside={reviewing} location={view==="library"?"library":undefined}>
       {reviewing && <>
         {view!=="edit" ? <Export work={w} disabled={busy} mock={service.mode==="mock"} error={setError} review={()=>navigate("evidence")}/> :
-          <button className="quiet" onClick={()=>{save({...w,editing:undefined});navigate("review");}}>取消修改</button>}
+          <Button variant="quiet" onClick={()=>{save({...w,editing:undefined});navigate("review");}}>取消修改</Button>}
       </>}
     </Header>
     <noscript>请开启 JavaScript，才能在浏览器中编辑和保存稿件。</noscript>
@@ -303,7 +303,7 @@ export default function Page() {
         下载正文</button></NoticeBar>}
     {ready && route.id && !stored ?
     <section className="empty-view"><h1>未找到这份稿件</h1><p>稿件保存在创建它的浏览器中。</p>
-      <button onClick={openLibrary}>查看我的稿件</button></section> :
+      <Button onClick={openLibrary}>查看我的稿件</Button></section> :
     view==="library" ? <>
       {notices}
       <Library papers={shelf.papers} open={item=>{reset();go(resume(item));}} save={save} remove={shelf.remove} duplicate={shelf.duplicate}
@@ -312,13 +312,13 @@ export default function Page() {
     view==="draft" ? <>
       <Draft work={w} disabled={busy} uploading={uploading} total={all.length} sections={sections} change={setDraft} select={select}
         example={example} upload={upload} mode={controls} compile={run} notices={notices}
-        privacy={service.mode==="local" && !service.offline?null:privacy} run={()=>compile()}/>
+        privacy={privacy} run={()=>compile()}/>
     </> :
     <div className="work-area">
       <div className="workbar">
         <nav className="inline-tabs" aria-label="稿件工具">
-          {([["review","校阅"],["edit","编辑全文"],["evidence","证据清单"],["withdraw","撤证"]] as const).map(([key,label])=>
-          <button key={key} aria-current={view===key || (key==="review" && view==="search")?"page":undefined} disabled={busy}
+          {([["review","校阅","review"],["edit","编辑全文","manuscript"],["evidence","证据清单","sources"],["withdraw","撤证","withdraw"]] as const).map(([key,label,icon])=>
+          <button key={key} aria-current={tool===key?"page":undefined} disabled={busy}
             onClick={()=>{
               if(view===key)return;
               if(view==="edit" && w.editing!==undefined){
@@ -328,7 +328,9 @@ export default function Page() {
                 }catch(e){setError(explain(e));return;}
               }
               navigate(key);
-            }}>{label}
+            }}>
+            {tool===key && <SelectionMark group="workspace-tools"/>}
+            <Icon name={icon} size={17}/>{label}
             {key==="evidence" && !!w.evidence.length && <i className={pending?"pending":""}>{w.evidence.length}</i>}
             {key==="withdraw" && !!w.withdrawn.length && <i>{w.withdrawn.length}</i>}
           </button>)}
@@ -337,8 +339,8 @@ export default function Page() {
           {w.demo && <span className="stamp">示例稿</span>}
           {saving}
           {view!=="edit" && <>
-            <button className="quiet" title="撤销" aria-label="撤销" disabled={busy || !currentHistory.past.length} onClick={()=>restore(false)}><Icon name="undo"/></button>
-            <button className="quiet" title="重做" aria-label="重做" disabled={busy || !currentHistory.future.length} onClick={()=>restore(true)}><Icon name="redo"/></button>
+            <Button variant="quiet" title="撤销" aria-label="撤销" disabled={busy || !currentHistory.past.length} onClick={()=>restore(false)}><Icon name="undo"/></Button>
+            <Button variant="quiet" title="重做" aria-label="重做" disabled={busy || !currentHistory.future.length} onClick={()=>restore(true)}><Icon name="redo"/></Button>
           </>}
         </div>
       </div>
@@ -355,7 +357,7 @@ export default function Page() {
           <textarea aria-label="编辑全文" spellCheck={false} value={w.editing??editorText(doc)}
             onChange={e=>{reset();save({...w,editing:e.target.value});}}/>
           <div className="edit-actions">
-            <button className="primary" onClick={applyEdits}>保存并校阅</button>
+            <Button variant="primary" onClick={applyEdits}><Icon name="check" size={16}/>保存并校阅</Button>
           </div>
         </section> :
        view==="evidence" ?
@@ -369,7 +371,7 @@ export default function Page() {
         <EvidenceSearch key={finding.id} work={w} sentence={finding} service={service} start={startSearch.current}
           grant={shelf.setService} choose={choose} update={collect} back={()=>locate(finding.id,true)}/> :
         <Review w={w} sections={sections} supports={supports} busy={busy} change={change} toggle={toggle} find={showEvidence}
-          select={select} mode={controls} compile={run} privacy={(w.online && !savedOnly) || authorize || service.offline ? privacy : null} jump={route.sid}/>}
+          select={select} mode={controls} compile={run} privacy={privacy} jump={route.sid}/>}
     </div>}
     <Footer>{service.access==="granted" && <button className="text-button" disabled={busy} onClick={logout}>退出联网服务</button>}</Footer>
   </main>;

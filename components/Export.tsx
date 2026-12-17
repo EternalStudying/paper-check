@@ -37,17 +37,17 @@ export function Export({work,disabled,mock,error,review}:{
     finally {setPending(false);}
   }
   return <Popover variant="export" disabled={disabled || pending} label="导出全文" trigger={<>
-    <Icon name="download" size={17}/>{pending?"正在导出":"导出"}<Icon name="down" size={15}/></>}>{close=><>
+    <Icon name={pending?"loading":"download"} size={17}/>{pending?"正在导出":"导出"}<Icon name="down" size={15}/></>}>{MenuItem=><>
       {(unchecked>0 || count>0 || !!work.excluded.length) && <div className="export-notes">
         {unchecked>0 && <small>全文还有 {unchecked} 句待检查</small>}
         {!!work.excluded.length && <small>不含原稿中的{work.excluded.join("、")}</small>}
-        {count>0 && <button onClick={()=>{close();review();}}>{count} 条待确认的证据不会写入 <Icon name="right" size={15}/></button>}
+        {count>0 && <MenuItem onClick={review}>{count} 条待确认的证据不会写入 <Icon name="right" size={15}/></MenuItem>}
       </div>}
-      <button onClick={()=>{close();void save("word");}} aria-label="下载 Word"><Icon name="doc"/>Word 文档<small>.docx</small></button>
-      <button onClick={()=>{close();void save("tex");}} aria-label="下载 LaTeX"><Icon name="code"/>LaTeX<small>.tex</small></button>
-      <button onClick={()=>{close();void save("report");}} aria-label="下载 复核清单"><Icon name="list"/>复核清单<small>.txt</small></button>
-      <button className="external-export" onClick={()=>{close();void save("overleaf");}}>
+      <MenuItem onClick={()=>void save("word")} aria-label="下载 Word"><Icon name="doc"/>Word 文档<small>.docx</small></MenuItem>
+      <MenuItem onClick={()=>void save("tex")} aria-label="下载 LaTeX"><Icon name="code"/>LaTeX<small>.tex</small></MenuItem>
+      <MenuItem onClick={()=>void save("report")} aria-label="下载 复核清单"><Icon name="list"/>复核清单<small>.txt</small></MenuItem>
+      <MenuItem className="external-export" onClick={()=>void save("overleaf")}>
         <Icon name="outside"/><span>在 Overleaf 打开<small>全文将发送给 Overleaf</small></span>
-      </button>
+      </MenuItem>
   </>}</Popover>;
 }

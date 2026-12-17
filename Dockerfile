@@ -1,7 +1,8 @@
 FROM node:24-bookworm-slim AS dependencies
 WORKDIR /app
 COPY package.json package-lock.json ./
-RUN npm ci --no-fund --no-audit
+RUN --mount=type=cache,id=paper-check-npm,target=/root/.npm,sharing=locked \
+    npm ci --prefer-offline --no-fund --no-audit
 
 FROM dependencies AS build
 ENV NEXT_TELEMETRY_DISABLED=1 PAPER_STANDALONE=1

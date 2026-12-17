@@ -1,3 +1,4 @@
+import { Button } from "./Actions.tsx";
 import { useState } from "react";
 import { allSentences } from "../lib/desk.ts";
 import { workTitle, type Work } from "../lib/work.ts";
@@ -42,7 +43,7 @@ export function Library({papers,open,save,remove,duplicate,create,unsaved,restor
       setError(e instanceof Error && e.message.startsWith("备份超过") ? e.message : "未能备份，原稿仍在。请导出正文与复核清单。");
     }
   }
-  const importer=<label className="file restore"><Icon name="upload" size={16}/>{pending?"正在导入":"导入备份"}
+  const importer=<label className="file restore" aria-busy={pending}><Icon name={pending?"loading":"upload"} size={16}/>{pending?"正在导入":"导入备份"}
     <input type="file" disabled={pending} aria-label="导入备份" accept=".json" onChange={e=>{
       const file=e.target.files?.[0];e.target.value="";if(file)void recover(file);
     }}/>
@@ -50,7 +51,7 @@ export function Library({papers,open,save,remove,duplicate,create,unsaved,restor
   return <section className="shelf">
     <header className="page-heading">
       <h1>我的稿件</h1>
-      <button className="primary" onClick={create}><Icon name="plus"/>新建稿件</button>
+      <Button variant="primary" onClick={create}><Icon name="plus"/>新建稿件</Button>
     </header>
     {error && <NoticeBar warning close={()=>setError("")}>{error}</NoticeBar>}
     {papers.length ? <>
@@ -68,7 +69,7 @@ export function Library({papers,open,save,remove,duplicate,create,unsaved,restor
           {actionOpen && action.type==="rename" ? <form className="inline-form" onSubmit={e=>{
             e.preventDefault(); if(name.trim()) {save({...w,name:name.trim()}); setAction(undefined);}
           }}><input autoFocus aria-label="稿件名称" maxLength={100} value={name} onChange={e=>setName(e.target.value)}/>
-          <button disabled={!name.trim()} className="primary">保存</button><button type="button" onClick={()=>setAction(undefined)}>取消</button></form> :
+          <Button type="submit" disabled={!name.trim()} variant="primary">保存</Button><Button type="button" onClick={()=>setAction(undefined)}>取消</Button></form> :
           <>
             <button className="work-link" onClick={()=>open(w)}>
               <strong>{title}</strong><small>
@@ -79,14 +80,14 @@ export function Library({papers,open,save,remove,duplicate,create,unsaved,restor
             </button>
             {actionOpen ? <div className="delete-check">
               <span>永久删除这份稿件及证据？</span>
-              <button autoFocus onClick={()=>setAction(undefined)}>取消</button>
-              <button className="primary" onClick={()=>{remove(w);setAction(undefined);}}>确认删除</button>
+              <Button autoFocus onClick={()=>setAction(undefined)}>取消</Button>
+              <Button variant="primary" onClick={()=>{remove(w);setAction(undefined);}}>确认删除</Button>
             </div> :
-            <Popover label={"管理稿件 "+title} trigger={<Icon name="more" size={21}/>}>{close=><>
-              <button onClick={()=>{close();setName(title);setAction({id:w.id,type:"rename"});}}><Icon name="edit"/>重命名</button>
-              <button onClick={()=>{close();duplicate(w);}}><Icon name="sample"/>另存副本</button>
-              <button onClick={()=>{close();void archive(w);}}><Icon name="download"/>下载备份</button>
-              <button className="danger" onClick={()=>{close();setAction({id:w.id,type:"delete"});}}><Icon name="clear"/>删除</button>
+            <Popover label={"管理稿件 "+title} trigger={<Icon name="more" size={21}/>}>{MenuItem=><>
+              <MenuItem onClick={()=>{setName(title);setAction({id:w.id,type:"rename"});}}><Icon name="edit"/>重命名</MenuItem>
+              <MenuItem onClick={()=>duplicate(w)}><Icon name="copy"/>另存副本</MenuItem>
+              <MenuItem onClick={()=>void archive(w)}><Icon name="download"/>下载备份</MenuItem>
+              <MenuItem className="danger" onClick={()=>setAction({id:w.id,type:"delete"})}><Icon name="clear"/>删除</MenuItem>
             </>}</Popover>}
           </>}
         </li>;

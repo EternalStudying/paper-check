@@ -1,3 +1,4 @@
+import { Button } from "./Actions.tsx";
 import { useImperativeHandle, useLayoutEffect, useRef, useState, type ReactNode, type Ref } from "react";
 import { KIND_LABEL, type Diagnostic, type Doc, type Sentence } from "../lib/types.ts";
 import { placeNotes } from "./noteLayout.ts";
@@ -144,10 +145,10 @@ export function Proof({ref,doc,sentences,issues,dirty,marked,busy,change,find,to
         </div> : <strong>{state==="edited"?"待重新编译":labels || "原句"}</strong>}
         <div className="note-nav">
           {remaining.some(g=>g.s.id!==active) && <>
-            <button className="quiet" aria-label="上一处问题" title="上一处问题" onClick={()=>step(-1)}><Icon name="prev" size={15}/></button>
-            <button className="quiet" aria-label="下一处问题" title="下一处问题" onClick={()=>step(1)}><Icon name="next" size={15}/></button>
+            <Button variant="quiet" aria-label="上一处问题" title="上一处问题" onClick={()=>step(-1)}><Icon name="prev" size={15}/></Button>
+            <Button variant="quiet" aria-label="下一处问题" title="下一处问题" onClick={()=>step(1)}><Icon name="next" size={15}/></Button>
           </>}
-          <button className="quiet fold-note" aria-expanded={true} aria-label="收起批注" onClick={collapse}><Icon name="close" size={17}/></button>
+          <Button variant="quiet" className="fold-note" aria-expanded={true} aria-label="收起批注" onClick={collapse}><Icon name="close" size={17}/></Button>
         </div>
       </div>
       {current && state!=="edited" && <div className="issue">
@@ -156,16 +157,16 @@ export function Proof({ref,doc,sentences,issues,dirty,marked,busy,change,find,to
         {current.state==="open" && <p>{current.direction}</p>}
         {current.state==="open" && current.suggestion && <blockquote>
           <small>建议句</small>{current.suggestion}
-          <button className="text-button" disabled={busy} onClick={()=>change({...s,text:current.suggestion})}>采用建议句</button>
+          <button className="text-button" disabled={busy} onClick={()=>change({...s,text:current.suggestion})}><Icon name="check" size={15}/>采用建议句</button>
         </blockquote>}
       </div>}
       <div className="actions">
-        <button className="primary" disabled={busy} onClick={()=>find(s)}>找证据</button>
+        <Button variant="primary" disabled={busy} onClick={()=>find(s)}><Icon name="search" size={15}/>找证据</Button>
         <Edit sentence={s} busy={busy} change={change}/>
         {current && (current.state==="open" || current.state==="ignored") &&
-          <button className="quiet ignore" disabled={busy} onClick={()=>{setSelected(current.id); toggle(current);}}>
+          <Button variant="quiet" className="ignore" disabled={busy} onClick={()=>{setSelected(current.id); toggle(current);}}>
             {current.state==="ignored"?"恢复提醒":"忽略"}
-          </button>}
+          </Button>}
       </div>
     </>;
   }
@@ -207,7 +208,7 @@ export function Proof({ref,doc,sentences,issues,dirty,marked,busy,change,find,to
             </div>;
           })}
         </section>)}
-      {!!doc.references.length && <details><summary>原文参考文献（{doc.references.length}）</summary>
+      {!!doc.references.length && <details><summary><Icon name="book" size={16}/>原文参考文献（{doc.references.length}）<Icon name="down" size={15}/></summary>
         {doc.references.map((r,i) => <p key={i}>[{doc.referenceNumbers?.[i] ?? i+1}] {r}</p>)}</details>}
     </article>
     <svg aria-hidden="true">{lines.map(l => <g key={l.id} data-state={l.state} data-kind={byId.get(l.id)?.kind} opacity={active && active !== l.id ? 0.2 : 1}>
@@ -226,7 +227,7 @@ export function Proof({ref,doc,sentences,issues,dirty,marked,busy,change,find,to
 function Edit({sentence,busy,change}:{sentence:Sentence;busy:boolean;change:Props["change"]}) {
   const [editing,setEditing] = useState(false);
   const [text,setText] = useState(sentence.text);
-  if (!editing) return <button disabled={busy} onClick={() => {setText(sentence.text);setEditing(true);}}>修改这句</button>;
+  if (!editing) return <Button disabled={busy} onClick={() => {setText(sentence.text);setEditing(true);}}><Icon name="edit" size={15}/>修改这句</Button>;
   function save() {
     if(!busy && text.trim() && text.length<=6000) {
       if(text.trim()!==sentence.text)change({...sentence,text:text.trim()});
@@ -239,6 +240,6 @@ function Edit({sentence,busy,change}:{sentence:Sentence;busy:boolean;change:Prop
       if(e.key==="Escape"){e.preventDefault();setEditing(false);}
       if(e.key==="Enter" && (e.ctrlKey || e.metaKey)){e.preventDefault();save();}
     }}/>
-    <button disabled={busy || !text.trim() || text.length > 6000} onClick={save}>保存修改</button>
-    <button onClick={() => setEditing(false)}>取消</button>{text.length > 6000 && <p>这句超过 6000 字，请缩短。</p>}</div>;
+    <Button disabled={busy || !text.trim() || text.length > 6000} onClick={save}>保存修改</Button>
+    <Button onClick={() => setEditing(false)}>取消</Button>{text.length > 6000 && <p>这句超过 6000 字，请缩短。</p>}</div>;
 }

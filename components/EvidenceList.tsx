@@ -1,3 +1,5 @@
+import { Button, Choices } from "./Actions.tsx";
+import { Picker } from "./Popover.tsx";
 import { useState } from "react";
 import { formatReference } from "../lib/gbt.ts";
 import type { CiteCheck, Doc, Evidence, Sentence } from "../lib/types.ts";
@@ -23,19 +25,17 @@ function EvidenceRow({item:e,sentences,items,review,locate}:Omit<EvidenceProps,"
     {sentence ? <button className="source-sentence" onClick={()=>locate(sentence.id)} title="定位原句">
       {sentence.text}<Icon name="right" size={16}/></button> : <>
       <p className="claim">{e.original}</p>
-      <label className="relink">原句已移除，重新关联到
-        <select aria-label="重新关联到" value={id} onChange={ev=>setId(ev.target.value)}>
-          <option value="">选择原句</option>
-          {sentences.filter(canChoose).map(s=><option key={s.id} value={s.id}>{s.text.slice(0,100)}</option>)}
-        </select>
-      </label>
+      <div className="relink">原句已移除，重新关联到
+        <Picker label="重新关联到" variant="sentence" placeholder="选择原句" value={id} choose={setId}
+          items={sentences.filter(canChoose).map(s=>({value:s.id,label:s.text.slice(0,100)}))}/>
+      </div>
     </>}
     <p className="secondary">{formatReference(p)}</p>
     {p.quote && <blockquote>{p.quote} {p.quotePage && "（PDF 第 "+p.quotePage+" 页）"}</blockquote>}
     <div className="actions">
       {/^https?:\/\//i.test(p.url) && <a href={p.url} target="_blank" rel="noopener noreferrer">原文<Icon name="outside" size={14}/></a>}
-      {e.needsReview && <button className="primary" disabled={!sentence && !id} onClick={()=>review(e,true,id)}>确认支持</button>}
-      <button className="quiet" onClick={()=>review(e,false)}>移除关联</button>
+      {e.needsReview && <Button variant="primary" disabled={!sentence && !id} onClick={()=>review(e,true,id)}><Icon name="check" size={16}/>确认支持</Button>}
+      <Button variant="quiet" onClick={()=>review(e,false)}>移除关联</Button>
     </div>
   </section>;
 }
@@ -88,14 +88,13 @@ export function EvidenceList({back,doc,checks,...props}:EvidenceProps & Referenc
   const showOriginal=hasOriginal && (original || !items.length);
   return <section className="records">
     <header><h2>证据清单</h2>
-      {hasOriginal && items.length>0 ? <div className="evidence-toggle" role="group" aria-label="切换证据来源">
-        <button aria-pressed={!showOriginal} onClick={()=>setOriginal(false)}>新增证据 {items.length}</button>
-        <button aria-pressed={showOriginal} onClick={()=>setOriginal(true)}>原文引用 {doc.references.length}</button>
-      </div> : <small>{hasOriginal?"原文引用":items.length?items.length+" 条":""}</small>}
+      {hasOriginal && items.length>0 ? <Choices className="evidence-toggle" label="切换证据来源"
+        options={[{value:"new",label:"新增证据 "+items.length},{value:"original",label:"原文引用 "+doc.references.length}]}
+        value={showOriginal?"original":"new"} choose={value=>setOriginal(value==="original")}/> : <small>{hasOriginal?"原文引用":items.length?items.length+" 条":""}</small>}
     </header>
     {pending>0 && !showOriginal && <p className="warning">{pending} 条证据需要复核，确认前不会写入导出稿。</p>}
     {!items.length && !hasOriginal && <div className="empty-view"><h2>尚未选用证据</h2><p>在原句旁选择「找证据」，可以检索文献或录入摘录。</p>
-      <button onClick={back}>返回校阅<Icon name="right" size={16}/></button></div>}
+      <Button onClick={back}>返回校阅<Icon name="right" size={16}/></Button></div>}
     {showOriginal ? <OriginalReferences doc={doc} checks={checks} sentences={props.sentences} locate={props.locate}/> :
       items.map(item=><EvidenceRow key={item.sentenceId+"|"+item.paper.key} {...props} item={item}/>)}
   </section>;
@@ -112,7 +111,7 @@ export function Withdraw({supports,withdrawn,sentences,toggle,locate,reset,lost}
   return <section className="records">
     <header><h2>撤证</h2>
       {withdrawn.size>0 && <><strong className={lost?"danger":"approved"}>{lost} 句失去支撑</strong>
-      <button onClick={reset}><Icon name="undo" size={15}/>全部放回</button></>}
+      <Button onClick={reset}><Icon name="undo" size={15}/>全部放回</Button></>}
     </header>
     {!papers.size ? <div className="empty-view"><h2>还没有可撤回的文献</h2><p>文中已有的引用和新选用的证据会出现在这里。</p></div>
     : <p className="secondary">暂时撤掉一篇文献，看看哪些论断失去支撑。导出稿保留所有引用。</p>}
@@ -120,7 +119,7 @@ export function Withdraw({supports,withdrawn,sentences,toggle,locate,reset,lost}
       const out=withdrawn.has(key);
       return <section key={key} className="paper" data-withdrawn={out}>
         <div className="paper-meta"><small>{key.startsWith("ref:")?"原文引用":"新增证据"} · {out?"已撤掉":"使用中"}</small>
-          <button aria-pressed={out} onClick={()=>toggle(key)}>{out?"放回":"撤掉"}</button></div>
+          <Button aria-pressed={out} onClick={()=>toggle(key)}>{out?"放回":"撤掉"}</Button></div>
         <h3>{label}</h3>
         {supports.filter(s=>s.key===key).map(s=>{
           const n=remaining.get(s.sentenceId) ?? 0;

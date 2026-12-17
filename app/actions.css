@@ -1,0 +1,298 @@
+/* 按钮与分段控件共用纸色和朱砂色。浮层通过 Portal 挂到 body。 */
+:root {
+  --button-edge: #50341230;
+  --button-tint: #f2ede3;
+  --button-face: linear-gradient(#fffefa, #fdfbf6);
+  --button-shadow: inset 0 1px #fff, 0 1px 1px #4228070d, 0 2px 5px -2px #42280716;
+  --seal: linear-gradient(180deg,#c94227,#b6311d 84%,#b12c19);
+  --seal-shadow: inset 0 1px #ffffff40, inset 0 -1px #79180529,
+    0 1px 2px #66190624, 0 4px 9px -4px #78200b45;
+  --settle: cubic-bezier(.2,.75,.25,1);
+}
+button, .file, .library-link, .guide-link, .actions a, [role=menuitem], .picker-item {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.action, .popover > button, .picker, .file, .library-link, .guide-link, .actions a {
+  transition: background-color .18s, color .18s, border-color .18s, box-shadow .2s,
+    filter .18s, translate .22s var(--settle);
+}
+.outline, .file, .library-link, .picker, .actions a:not(.finder-results a) {
+  border: 1px solid var(--button-edge);
+  background: var(--button-face);
+  box-shadow: var(--button-shadow);
+  color: #453d34;
+}
+.primary, .compile-menu > button {
+  color: #fff;
+  border: 1px solid #aa2c18;
+  background: var(--seal);
+  box-shadow: var(--seal-shadow);
+  font-weight: 550;
+}
+.quiet { color: var(--body) }
+.guide-link, .sample { gap: 8px }
+.library-link { padding: 7px 16px; border-radius: 30px; gap: 9px }
+.home .library-link { padding-inline: 18px }
+.home .library-link, .export > button {
+  background: linear-gradient(#433e36,#2d2923); color: #fffcf6; border: 1px solid #2d2922;
+  box-shadow: inset 0 1px #ffffff2e, 0 2px 5px #3229161f;
+}
+.home .library-link:is(:hover,:focus-visible) { color: #fff; filter: brightness(1.18) }
+.home .library-link svg { color: #fff5e5; fill: #ffffff0e }
+.home .file, .home .sample { border-radius: 30px }
+.library-link svg, .file svg { color: var(--accent); fill: #be402010 }
+.guide-link svg, .sample svg { color: #837665 }
+:is(.library-link,.guide-link,.file,.sample,.action-link,.source-sentence,.impact,.page-turn button) svg {
+  transition: transform .28s var(--settle), color .18s;
+}
+.single-mode { display: inline-flex; align-items: center; gap: 7px; color: var(--soft); white-space: nowrap }
+.single-mode svg { color: var(--accent) }
+.quiet.icon, .work-status .quiet, .note-nav .quiet, .chapters .quiet { border-radius: 50%; color: var(--soft) }
+:where(.file,.popover > button,.picker,.library-link):active:not(:disabled) { translate: 0 1px }
+.action:disabled, .popover > button:disabled { box-shadow: none }
+@media (hover:hover) {
+  :is(.outline,.file,.library-link:not(.home a),.picker,.actions a:not(.finder-results a)):not(:disabled,:has(:disabled)):hover, .picker[aria-expanded=true] {
+    background: #fffdfa; color: var(--accent); border-color: #bf927e;
+    box-shadow: inset 0 1px white, 0 2px 5px #5e341113;
+  }
+  .quiet:enabled:hover, .more > button:hover { background: #5a350e0e; color: var(--accent) }
+  .primary:enabled:hover, .compile-menu > button:enabled:hover,
+  .compile-menu > button[aria-expanded=true] { filter: brightness(1.065); box-shadow: var(--seal-shadow), 0 6px 15px -6px #90261245 }
+  .primary:enabled:not(.split .compile):hover, .library-link:hover, .file:not(:has(:disabled)):hover { translate: 0 -1px }
+  .sample:hover svg, .guide-link:hover svg, .library-link:hover svg { transform: rotate(-7deg) }
+  .file:hover svg { transform: translateY(-2px) }
+  :is(.action-link,.source-sentence,.impact,.page-turn button:enabled):hover svg { transform: translateX(3px) }
+  .page-turn button:enabled:hover [data-icon=prev] { transform: translateX(-3px) }
+}
+.action:enabled:active, .popover > button:enabled:active, .file:has(:enabled):active { filter: brightness(.965); translate: 0 0 }
+
+/* 滑动的选中底片始终在文字下面，选择项本身不缩放。 */
+.mode-switch, .evidence-toggle {
+  display: inline-flex; align-items: stretch; flex-shrink: 0;
+  isolation: isolate; padding: 4px; gap: 2px; background: #f1ede6;
+  border-radius: 40px; box-shadow: inset 0 0 0 1px #63461e10, inset 0 1px 3px #5c3b1010;
+}
+.home .mode-switch { padding: 5px }
+.home .mode-switch button { min-height: 36px; padding-inline: 16px }
+.evidence-toggle { margin-left: auto }
+:is(.mode-switch,.evidence-toggle) button {
+  position: relative; gap: 7px; min-height: 35px; padding: 6px 14px;
+  background: transparent; color: #71685c; border-radius: 30px; white-space: nowrap;
+}
+:is(.mode-switch,.evidence-toggle) button[aria-pressed=true] { color: #a42e18 }
+:is(.mode-switch,.evidence-toggle) button:enabled:hover { color: var(--accent) }
+.selection-mark { pointer-events: none; display: block; position: absolute }
+:is(.mode-switch,.evidence-toggle) .selection-mark {
+  inset: 0; z-index: -1; border-radius: inherit;
+  background: linear-gradient(#fff, #fffdf9);
+  box-shadow: 0 0 0 1px #50300c0c, 0 1px 2px #50300c1a, 0 3px 6px -3px #50300c19;
+}
+.mode-switch [aria-pressed=true] svg { color: var(--accent) }
+.mode-switch [aria-pressed=true] [data-icon=ai] { fill: var(--wash) }
+.inline-tabs .selection-mark {
+  height: 3px; inset: auto 0 -1px; background: var(--accent); border-radius: 2px 2px 0 0;
+}
+.inline-tabs button svg { transition: color .2s, transform .22s var(--settle) }
+.inline-tabs button:enabled:hover svg { transform: translateY(-1px) }
+
+/* 右向箭头从圆形窗口划入，触屏上保持静止。 */
+.run-check, .popover { display: inline-flex; align-items: stretch; flex-shrink: 0 }
+.run-check .compile {
+  min-height: 43px; gap: 12px; padding: 6px 13px 6px 19px; border-radius: 12px;
+  white-space: nowrap; letter-spacing: .04em;
+}
+.home .run-check .compile {
+  min-height: 50px; font-size: 16px; gap: 18px; padding-inline: 24px 9px;
+  border-radius: 30px; letter-spacing: .06em;
+}
+.run-check .compile:disabled, .compile-menu > button:disabled {
+  opacity: 1; background: linear-gradient(#c54e34,#b33c23); border-color: #ad412d;
+  box-shadow: inset 0 1px #ffffff30, 0 1px 3px #76190516;
+}
+.go-arrow {
+  flex: none; display: grid; place-items: center; width: 25px; height: 25px; border-radius: 50%;
+  background: #ffffff25; overflow: hidden; transition: background-color .25s, color .25s;
+}
+.home .go-arrow { width: 32px; height: 32px }
+.home .compile:enabled .go-arrow {
+  background: #fff9ed; color: #b53321; box-shadow: inset 0 1px white, 0 2px 3px #77150435;
+}
+.go-arrow svg { grid-area: 1 / 1; transition: transform .38s var(--settle) }
+.go-arrow svg + svg { transform: translateX(-145%) }
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  .compile:enabled:hover .go-arrow { background: #fffaf1; color: var(--accent) }
+  .compile:enabled:hover .go-arrow svg:first-child { transform: translateX(145%) }
+  .compile:enabled:hover .go-arrow svg + svg { transform: translateX(0) }
+}
+.run-check.split { --radius: 12px; border-radius: var(--radius); box-shadow: var(--seal-shadow) }
+.home .run-check.split { --radius: 30px }
+.run-check.split .compile, .split .compile-menu > button {
+  box-shadow: inset 0 1px #ffffff40, inset 0 -1px #79180529;
+  border-radius: 0 var(--radius) var(--radius) 0; margin: 0;
+}
+.run-check.split .compile { padding-inline: 17px 14px; border-radius: var(--radius) 0 0 var(--radius); border-right: 0 }
+.split .compile-menu > button { width: 39px; padding: 0; border-left: 0; position: relative }
+.home .split .compile-menu > button { padding-right: 3px }
+.split .compile-menu > button::before {
+  content: ""; position: absolute; inset: 24% auto 24% 0; width: 1px; background: #ffffff47;
+}
+.export > button {
+  gap: 8px; min-height: 40px; border-radius: 30px; padding: 7px 13px 7px 17px;
+}
+.export > button:hover, .export > button[aria-expanded=true] { filter: brightness(1.2) }
+.more > button { width: 38px; padding: 0; border-radius: 50%; color: var(--soft) }
+.more > button[aria-expanded=true] { background: var(--button-tint); color: var(--accent) }
+:is(.popover,.picker) [data-icon=down], .references summary > svg { transition: transform .24s var(--settle) }
+:is(.picker,.popover > button)[aria-expanded=true] > [data-icon=down] { transform: rotate(180deg) }
+
+/* 章节切换与下拉列表 */
+.chapters { display: inline-flex; align-items: center; min-width: 0; max-width: 100%; gap: 5px }
+.chapters .quiet { padding: 0; flex: none; width: 34px; min-height: 34px }
+.chapters .quiet:disabled { opacity: .35 }
+.picker {
+  justify-content: space-between; gap: 10px; padding: 7px 12px; min-width: 0;
+  min-height: 41px; font-weight: 450; text-align: left;
+}
+.picker-value { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.picker-chapter { max-width: 285px; min-width: min(178px,55%) }
+.picker-chapter [data-icon=chapter] { color: var(--accent) }
+.picker-sentence { width: 100%; font-size: 15px }
+.relink { grid-template-columns: minmax(0,1fr) }
+.menu-position { z-index: 30; outline: 0; max-width: calc(100vw - 24px) }
+.options {
+  min-width: 158px; width: max-content; max-width: min(325px,100vw - 24px);
+  max-height: min(440px, var(--available-height)); overflow: auto; padding: 5px;
+  background: #fffefa; border-radius: 15px; border: 1px solid #4a301722; outline: 0;
+  box-shadow: inset 0 1px #fff, 0 3px 8px -4px #37241220, 0 14px 40px -12px #3e2c1940;
+  transform-origin: var(--transform-origin); transition: opacity .16s, scale .2s var(--settle);
+  overscroll-behavior: contain; color: var(--body);
+}
+.options[data-starting-style], .options[data-ending-style] { opacity: 0; scale: .955 }
+.options[data-ending-style] { transition-duration: .11s; pointer-events: none }
+.options [role=menuitem], .picker-item {
+  display: flex; align-items: center; gap: 11px; padding: 9px 12px; min-height: 41px;
+  color: var(--body); font-size: 14px; font-weight: 500; line-height: 1.5;
+  border-radius: 10px; cursor: pointer; outline: none; overflow-wrap: anywhere;
+}
+.options [role=menuitem] > svg { color: var(--soft) }
+.options [role=menuitem][data-highlighted], .picker-item[data-highlighted] { background: var(--button-tint); color: var(--ink) }
+.options [role=menuitem][data-highlighted] > svg, .options [role=menuitem].danger, .options .danger > svg { color: var(--accent) }
+.options [role=menuitem].danger[data-highlighted] { background: var(--wash) }
+.options small { display: block; margin-left: auto; font-size: 12px; font-weight: 400 }
+.options-export { width: 242px }
+.options .external-export, .options-more .danger { margin-top: 7px; position: relative }
+.options .external-export::before, .options-more .danger::before {
+  content:""; position: absolute; inset: -4px 8px auto; height: 1px; background: var(--line);
+}
+.export-notes { padding: 7px 11px 10px; margin-bottom: 5px; border-bottom: 1px solid var(--line) }
+.export-notes [role=menuitem] { color: var(--accent); font-size: 13px; min-height: 30px; margin-inline: -7px; padding: 5px 7px }
+.options-chapter, .options-sentence { min-width: var(--anchor-width); max-height: none; padding: 0; overflow: hidden }
+.options-sentence { width: var(--anchor-width); max-width: calc(100vw - 24px) }
+.picker-list { overflow-y: auto; max-height: min(340px, var(--available-height) - 2px); overscroll-behavior: contain; padding: 5px; scroll-padding-block: 5px }
+.picker-item { justify-content: space-between; font-weight: 400 }
+.picker-item [data-icon=check] { display: block }
+.picker-item[data-selected] { color: var(--accent); font-weight: 500 }
+
+.proof article summary, .skipped summary {
+  display: inline-flex; align-items: center; gap: 7px; list-style: none;
+  min-height: 36px; font: 500 14px/1.6 -apple-system,"PingFang SC",sans-serif;
+}
+.proof article summary::-webkit-details-marker, .skipped summary::-webkit-details-marker { display: none }
+.proof article summary:hover, .skipped summary:hover { color: var(--accent) }
+summary [data-icon=down] { transition: transform .22s var(--settle) }
+details[open] > summary [data-icon=down] { transform: rotate(180deg) }
+.access-form input, .inline-form input, input[type=search], .editor textarea, .manual-entry textarea {
+  transition: border-color .18s, box-shadow .18s;
+  caret-color: var(--accent); border-radius: 11px;
+}
+:is(.access-form input,.inline-form input,input[type=search],.editor textarea,.manual-entry textarea):focus {
+  outline: none; border-color: #b66d58; box-shadow: 0 0 0 3px #bd4d2614;
+}
+@media (pointer:coarse) {
+  .draft { resize: none }
+}
+@media (forced-colors:active) {
+  button:focus-visible, .options [data-highlighted], .file:has(:focus-visible),
+  .access-form input:focus, input[type=search]:focus, .editor textarea:focus, .manual-entry textarea:focus {
+    outline: 2px solid Highlight; outline-offset: -2px;
+  }
+  .selection-mark { border: 2px solid Highlight }
+}
+@media (max-width: 1100px) {
+  .picker-chapter { max-width: 205px }
+  .workspace .mode-switch button { padding-inline: 10px }
+}
+@media (max-width: 900px) {
+  .workspace .picker-chapter { max-width: 176px; min-width: 0 }
+  .workspace .toolbar { gap: 9px; padding-inline: 12px }
+  .workspace .mode-switch button { padding-inline: 8px }
+}
+@media (max-width: 800px) {
+  .workspace .chapters { flex: 1 1 100%; justify-content: space-between }
+  .workspace .picker-chapter { max-width: none; flex: 1 }
+  .inline-tabs button svg { display: none }
+  .mast .library-link { padding-inline: 12px }
+}
+@media (max-width: 670px) {
+  .home .working { min-height: 44px }
+  .guide-link svg, .sample svg { display: none }
+  .home .mode-switch { padding: 4px }
+  .home .mode-switch button, .mode-switch button, .evidence-toggle button { font-size: 13px; min-height: 35px; gap: 5px; padding-inline: 9px }
+  .mode-switch button svg { width: 15px }
+  .home .run-check .compile { font-size: 14px; min-height: 44px; padding-inline: 16px 7px; gap: 9px }
+  .home .go-arrow { width: 26px; height: 26px }
+  .go-arrow svg { width: 16px }
+  .home .split .compile, .workspace .split .compile { padding-inline: 12px 10px }
+  .workspace .run-check .compile { padding-inline: 12px 9px; gap: 7px }
+  .split .compile-menu > button { width: 34px }
+  .export > button { gap: 5px; padding-inline: 11px 8px }
+  .export > button svg:first-child, .workspace .library-link svg { display: none }
+  .mast .library-link { padding-inline: 11px }
+  .options [role=menuitem], .picker-item { min-height: 44px }
+  .note .actions button, .sheet .actions button { font-size: 13px; gap: 5px }
+}
+@media (max-width: 610px) {
+  .draft-meta .chapters { width: 100%; justify-content: space-between }
+  .draft-meta .picker-chapter { max-width: none; min-width: 0; flex: 1 }
+  .evidence-toggle button { font-size: 12px; gap: 4px; padding-inline: 7px }
+  .legend { flex: 1 1 100%; gap: 6px }
+  .legend .chip { gap: 5px; font-size: 12px; padding-inline: 8px }
+  .workspace .toolbar { padding: 9px; gap: 8px }
+  .mode-switch button { padding-inline: 8px }
+  .note-nav .quiet { min-width: 32px; min-height: 34px }
+}
+@media (max-width: 465px) {
+  .working { gap: 4px; font-size: 13px; padding-inline: 10px 4px }
+  .working > span { gap: 5px }
+  .working .progress-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+}
+@media (max-width: 410px) {
+  .workspace .library-link { padding-inline: 8px }
+  .workspace .mode-switch button, .home .mode-switch button { padding-inline: 7px; gap: 4px }
+  .workspace .toolbar, .home .toolbar { column-gap: 6px }
+  .paper-head .file { padding-inline: 7px }
+}
+@media (max-width: 380px) {
+  .working { font-size: 12px; padding-inline: 8px 3px }
+  .mast .library-link { padding-inline: 9px }
+  .library-link svg, .mode-switch button svg { display: none }
+  .home .mode-switch button, .workspace .mode-switch button { padding-inline: 8px; font-size: 12px }
+  .home .run-check .compile, .workspace .run-check .compile { font-size: 13px; gap: 7px; padding-inline: 11px 7px }
+  .home .run-check.split .compile, .workspace .run-check.split .compile { padding-inline: 10px }
+  .single-mode { font-size: 13px }
+  .sheet .actions .action svg { display: none }
+}
+@media (max-width: 345px) {
+  .home .mode-switch button, .workspace .mode-switch button { padding-inline: 6px }
+  .mast .library-link { padding-inline: 8px }
+  .workspace .mast .library-link { background: none; border: 0; box-shadow: none; padding: 0 }
+  .home .run-check .compile, .workspace .run-check .compile { gap: 5px; padding-inline: 9px 6px }
+  .legend .chip { padding-inline: 6px }
+}
+@media (prefers-reduced-motion:reduce) {
+  .action, .popover > button, .file, .library-link, .picker { translate: none !important }
+  .library-link svg, .guide-link svg, .sample svg, .file svg, .action-link svg, .source-sentence svg, .impact svg,
+  .page-turn button svg, .inline-tabs svg { transform: none !important }
+}

@@ -35,7 +35,7 @@ try {
   await ready();
   assert.notEqual(docker("exec",container,"id","-u"),"0");
   docker("exec",container,"node","-e","if(require('node:fs').readdirSync('/app').some(f=>f.startsWith('.env')))process.exit(1)");
-  for (const path of ["/","/privacy","/guide","/art/mountains.webp","/fonts/titles.woff","/icon.svg","/robots.txt"]) {
+  for (const path of ["/","/privacy","/guide","/art/mountains.webp","/fonts/titles.woff","/icon.svg","/ui-licenses.txt","/robots.txt"]) {
     const r=await fetch(url+path);
     assert.equal(r.status,200,path);
     assert.ok((await r.arrayBuffer()).byteLength>20);

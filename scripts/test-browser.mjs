@@ -23,6 +23,7 @@ let browser,server,url;
 const errors=[];
 const address=async s=>{s.listen(0,"127.0.0.1");await once(s,"listening");return s.address().port;};
 const click=(p,name)=>p.getByRole("button",{name,exact:true}).first().click();
+const menuItem=(p,name)=>p.getByRole("menuitem",{name,exact:true});
 const button=(p,name)=>p.getByRole("button",{name,exact:true}).first();
 const link=(p,name)=>p.getByRole("link",{name,exact:true}).first().click();
 async function start(keyless=false) {
@@ -78,8 +79,8 @@ async function size(p,stage) {
   });
   if(problems.length)errors.push([p.viewportSize().width,stage,problems]);
 }
-async function page(width) {
-  const ctx=await browser.newContext({viewport:{width,height:width<500?844:900},isMobile:engine!=="firefox" && width<500,hasTouch:width<500,reducedMotion:"reduce"});
+async function page(width,reducedMotion="reduce") {
+  const ctx=await browser.newContext({viewport:{width,height:width<500?844:900},isMobile:engine!=="firefox" && width<500,hasTouch:width<500,reducedMotion});
   const p=await ctx.newPage();
   p.setDefaultTimeout(12000);
   p.on("pageerror",e=>errors.push(e.message));
@@ -98,8 +99,8 @@ async function page(width) {
   await p.locator(".draft:not([readonly])").waitFor();
   return p;
 }
-async function action(width,fn) {
-  const p=await page(width);
+async function action(width,fn,reducedMotion="reduce") {
+  const p=await page(width,reducedMotion);
   try {
     await fn(p);
     console.log("✓",engine,width,fn.name);
@@ -112,7 +113,7 @@ async function action(width,fn) {
 async function download(p,format) {
   await click(p,"导出全文");
   await size(p,"导出菜单");
-  const [file]=await Promise.all([p.waitForEvent("download"),click(p,"下载 "+format)]);
+  const [file]=await Promise.all([p.waitForEvent("download"),menuItem(p,"下载 "+format).click()]);
   const buf=readFileSync(await file.path());
   assert(buf.length>100);
   return buf;
@@ -122,6 +123,123 @@ async function unlock(p) {
   await p.getByLabel("联网服务访问码").fill(code);
   await click(p,"验证");
   await p.locator(".mode-switch button[aria-pressed=true]").filter({hasText:"AI"}).waitFor();
+}
+async function controlsFlow(p) {
+  const touch=p.viewportSize().width<500 && engine!=="firefox";
+  const activate=target=>touch?target.tap():target.click();
+  const local=button(p,"本地检查");
+  const ai=button(p,"AI 检查");
+  await local.waitFor();
+  assert.equal(await p.locator(".home .privacy").count(),0);
+  if(touch) await ai.tap();
+  else {
+    await local.focus();
+    await p.keyboard.press("ArrowRight");
+    assert.ok(await ai.evaluate(el=>el===document.activeElement));
+    await p.keyboard.press("Enter");
+  }
+  await p.getByLabel("联网服务访问码").waitFor();
+  await activate(button(p,"取消"));
+  assert.equal(await p.locator(".home .privacy").count(),0);
+  await unlock(p);
+  assert.equal(await p.locator(".home .privacy").count(),0,"验证成功后应收起访问码区域");
+  await activate(local);
+  assert.equal(await local.getAttribute("aria-pressed"),"true");
+  assert.equal(await p.locator(".home .privacy").count(),0);
+  await activate(ai);
+  assert.equal(await ai.getAttribute("aria-pressed"),"true");
+  assert.equal(await p.locator(".home .privacy").count(),0,"切换到 AI 检查时不应追加提示行");
+  await activate(local);
+  await activate(button(p,"查看示例"));
+  const section=p.getByRole("combobox",{name:"编译范围"});
+  const next=p.getByRole("option",{name:/谁能决定停下来/});
+  await activate(section);
+  await next.waitFor();
+  await size(p,"章节列表");
+  await screen(p,"chapter-menu");
+  if(touch) await next.tap();
+  else {
+    await p.keyboard.press("End");
+    await p.keyboard.press("Enter");
+  }
+  await p.getByRole("heading",{name:/谁能决定停下来/}).waitFor();
+  assert.match(await section.innerText(),/谁能决定停下来/);
+  await p.getByRole("listbox").waitFor({state:"hidden"});
+  const trigger=button(p,"导出全文");
+  if(touch) await trigger.tap();
+  else await trigger.press("ArrowDown");
+  await menuItem(p,"下载 Word").waitFor();
+  await screen(p,"export-menu");
+  if(!touch){
+    await p.keyboard.press("End");
+    await p.locator('[role=menuitem]:focus').filter({hasText:"Overleaf"}).waitFor();
+    await p.keyboard.press("Escape");
+    await p.locator(".export > button:focus").waitFor();
+    await trigger.click();
+    await menuItem(p,"下载 Word").waitFor();
+  }
+  // 手机端导出菜单会覆盖部分工具栏。直接点菜单旁的稿件入口，第一次点按应能导航。
+  await activate(p.getByRole("link",{name:"我的稿件",exact:true}));
+  await p.locator(".works").waitFor();
+  assert.equal(await p.getByRole("menu").count(),0);
+}
+async function motionFlow(p) {
+  await p.evaluate(()=>document.fonts.ready);
+  await button(p,"本地检查").waitFor();
+  const mark=p.locator(".mode-switch .selection-mark");
+  async function checkTrack() {
+    const gap=await mark.evaluate(async el=>{
+      let max=0;
+      for(let i=0;i<10;i++){
+        await new Promise(done=>requestAnimationFrame(done));
+        max=Math.max(max,Math.abs(el.getBoundingClientRect().top-el.parentElement.getBoundingClientRect().top));
+      }
+      return max;
+    });
+    assert.ok(gap<1,"切换标记脱离工具栏 "+gap+"px");
+  }
+  await p.locator(".draft").fill("论文初稿\n一段用来检查编辑区域增高的正文。");
+  await checkTrack();
+  await p.locator(".draft").fill("");
+  await checkTrack();
+  await unlock(p);
+  await click(p,"本地检查");
+  await click(p,"AI 检查");
+  await click(p,"本地检查");
+  await p.waitForFunction(()=>{
+    const selected=document.querySelector('.mode-switch [aria-pressed="true"]');
+    const thumb=selected?.querySelector(".selection-mark");
+    return selected?.innerText==="本地检查" && thumb && Math.abs(thumb.getBoundingClientRect().left-selected.getBoundingClientRect().left)<1;
+  });
+  assert.equal(await p.locator(".home .privacy").count(),0);
+  // 同一个已登录的浏览器继续编译，避免并行测试重复申请会话。
+  await click(p,"AI 检查");
+  await checkProgress(p);
+}
+async function checkProgress(p) {
+  const source="一、第一节\n第一段正文。\n\n二、第二节\n第二段正文。";
+  await p.locator(".draft").fill(source);
+  let release;
+  const pending=new Promise(resolve=>{release=resolve;});
+  await p.route("**/api/compile",async route=>{
+    await pending;
+    await route.abort().catch(()=>{});
+  });
+  try {
+    await click(p,"更多编译选项");
+    await menuItem(p,"编译全文").click();
+    await button(p,"取消编译").waitFor();
+    for(const width of [320,360,381,390,420,465,466,800]){
+      await p.setViewportSize({width,height:844});
+      await size(p,"全文编译进度");
+      const offset=await p.locator(".working").evaluate(el=>Math.abs(
+        el.getBoundingClientRect().top-document.querySelector(".mode-switch").getBoundingClientRect().top));
+      assert.ok(offset<5,width+"px 下取消按钮换行");
+    }
+    await click(p,"取消编译");
+    await p.locator(".compile:enabled").waitFor();
+    assert.equal(await p.locator(".draft").inputValue(),source);
+  } finally {release();}
 }
 async function localFlow(p) {
   const posts=[];
@@ -168,7 +286,7 @@ async function localFlow(p) {
   await click(p,"撤证");
   await click(p,"撤掉");await click(p,"放回");
   await p.locator(".workbar button").filter({hasText:"校阅"}).click();
-  await click(p,"更多编译选项");await click(p,"编译全文");
+  await click(p,"更多编译选项");await menuItem(p,"编译全文").click();
   await p.locator(".compile:enabled").waitFor();
   await click(p,"编辑全文");
   const area=p.getByRole("textbox",{name:"编辑全文"});
@@ -201,11 +319,11 @@ async function localFlow(p) {
   await link(p,"我的稿件");
   assert.equal(await p.locator(".works li").count(),2);
   await p.locator(".works .popover > button").first().click();
-  await click(p,"重命名");
+  await menuItem(p,"重命名").click();
   await p.getByLabel("稿件名称").fill("个人论文");
   await click(p,"保存");
   await screen(p,"library");
-  await click(p,"管理稿件 个人论文");await click(p,"删除");await click(p,"确认删除");
+  await click(p,"管理稿件 个人论文");await menuItem(p,"删除").click();await click(p,"确认删除");
   await p.getByText("个人论文").waitFor({state:"detached"});
   assert.equal(await p.locator(".works li").count(),1);
   await link(p,"使用指南");
@@ -240,6 +358,7 @@ async function onlineFlow(p) {
   await p.getByText("本节待编译").waitFor();
   await click(p,"AI 检查");
   await p.locator(".chip[data-kind=causal]").first().waitFor();
+  assert.equal(await p.locator(".workspace .toolbar .privacy").count(),0,"校阅页切换到 AI 检查时不应追加提示行");
   await p.route("**/api/status",r=>r.fulfill({status:503,json:{mode:"local"}}));
   await p.reload();
   await button(p,"AI 记录").waitFor();
@@ -291,7 +410,7 @@ async function backupFlow(p) {
   await p.getByLabel("编辑全文").fill(legacy.draft+"再补充几句。");
   await link(p,"我的稿件");
   await click(p,"管理稿件 上一版的研究记录");
-  const [file]=await Promise.all([p.waitForEvent("download"),click(p,"下载备份")]);
+  const [file]=await Promise.all([p.waitForEvent("download"),menuItem(p,"下载备份").click()]);
   const buffer=readFileSync(await file.path());
   assert(!buffer.toString().includes(code));
   assert.match(buffer.toString(),/再补充几句/);
@@ -319,9 +438,9 @@ async function recoveryFlow(p) {
     calls++;
     return calls===2?r.fulfill({status:503,json:{error:"暂时不可用"}}):r.continue();
   });
-  await click(p,"更多编译选项");await click(p,"编译全文");
+  await click(p,"更多编译选项");await menuItem(p,"编译全文").click();
   await p.getByText(/第 2 节未完成/).waitFor();
-  assert.equal(await p.getByLabel("编译范围").inputValue(),"1");
+  assert.match(await p.getByRole("combobox",{name:"编译范围"}).innerText(),/谁能决定停下来/);
   await p.reload();
   await p.getByText("本节待编译").waitFor();
   await click(p,"编译本节");
@@ -542,10 +661,11 @@ async function sweep(p) {
 try {
   await start();
   const jobs=[[1440,localFlow],[390,localFlow],[1280,onlineFlow],[375,onlineFlow],[820,libraryFlow],[393,backupFlow],
+    [1230,controlsFlow],[360,controlsFlow],[1160,motionFlow,"no-preference"],
     [810,recoveryFlow],[960,conflictFlow],[970,reloadFlow],[1070,denseFlow],[1180,sweep],[1090,pdfFlow],
     ...(engine==="chromium"?[[1190,auditFlow],[412,auditFlow]]:[])];
   const selected=process.argv.slice(3).map(Number);
-  const results=await Promise.allSettled(jobs.filter(([w])=>!selected.length||selected.includes(w)).map(([w,fn])=>action(w,fn)));
+  const results=await Promise.allSettled(jobs.filter(([w])=>!selected.length||selected.includes(w)).map(args=>action(...args)));
   if(!selected.length || selected.includes(414)){
     await stop();
     await start(true);

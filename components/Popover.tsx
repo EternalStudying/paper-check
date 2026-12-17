@@ -1,35 +1,22 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, type ComponentProps } from "react";
+import { Icon } from "./Icon.tsx";
 
-// 有多个选项的操作贴着触发按钮展开。点击外部或按 Esc 关闭，不锁定正文滚动。
-export function Popover({label,trigger,children,disabled,variant=""}:{
-  label:string;trigger:ReactNode;children:(close:()=>void)=>ReactNode;disabled?:boolean;variant?:string;
-}) {
-  const [open,setOpen]=useState(false);
-  const ref=useRef<HTMLDivElement>(null);
-  const control=useRef<HTMLButtonElement>(null);
-  const id=useId();
-  function close() {
-    setOpen(false);
-    control.current?.focus({preventScroll:true});
-  }
-  useEffect(()=>{
-    if(!open) return;
-    function outside(e:Event){ if(!ref.current?.contains(e.target as Node)) setOpen(false); }
-    function escape(e:KeyboardEvent){ if(e.key==="Escape") close(); }
-    document.addEventListener("pointerdown",outside);
-    document.addEventListener("focusin",outside);
-    document.addEventListener("keydown",escape);
-    return ()=>{
-      document.removeEventListener("pointerdown",outside);
-      document.removeEventListener("focusin",outside);
-      document.removeEventListener("keydown",escape);
-    };
-  },[open]);
-  return <div className={'popover '+variant} ref={ref}>
-    <button aria-label={label} title={label} ref={control} disabled={disabled} aria-expanded={open} aria-controls={open?id:undefined}
-      onClick={()=>setOpen(!open)} onKeyDown={e=>{
-        if(e.key==="ArrowDown"){e.preventDefault();setOpen(true);requestAnimationFrame(()=>ref.current?.querySelector<HTMLElement>(".options button")?.focus());}
-      }}>{trigger}</button>
-    {open && <div className="options" role="group" aria-label={label} id={id}>{children(close)}</div>}
+// 初始空稿只有单节。打开稿件或出现多节时再加载菜单、定位和键盘导航逻辑。
+const ActionMenu=lazy(()=>import("./Floating.tsx").then(m=>({default:m.ActionMenu})));
+const ValuePicker=lazy(()=>import("./Floating.tsx").then(m=>({default:m.ValuePicker})));
+
+export function Popover(props:ComponentProps<typeof ActionMenu>) {
+  const fallback=<div className={"popover "+(props.variant??"more")}>
+    <button disabled aria-label={props.label} aria-busy="true">{props.trigger}</button>
   </div>;
+  return <Suspense fallback={fallback}><ActionMenu {...props}/></Suspense>;
+}
+
+export function Picker(props:ComponentProps<typeof ValuePicker>) {
+  const fallback=<button className={"picker picker-"+props.variant} aria-label={props.label} disabled aria-busy="true">
+    {props.variant==="chapter" && <Icon name="chapter" size={16}/>}
+    <span className="picker-value">{props.items.find(item=>item.value===props.value)?.label??props.placeholder}</span>
+    <Icon name="down" size={16}/>
+  </button>;
+  return <Suspense fallback={fallback}><ValuePicker {...props}/></Suspense>;
 }
