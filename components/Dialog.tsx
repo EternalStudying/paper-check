@@ -1,3 +1,4 @@
+import { Icon } from "./Icon.tsx";
 import { useEffect, useRef, type ReactNode } from "react";
 
 export function Dialog({title,close,children}:{title:string;close:()=>void;children:ReactNode}) {
@@ -15,7 +16,7 @@ export function Dialog({title,close,children}:{title:string;close:()=>void;child
   return <dialog ref={ref} aria-label={title} onCancel={e => { e.preventDefault(); close(); }}
     onClick={e => {if (e.target === ref.current) close();}}>
     <div className="dialog-body">
-      <header><h2>{title}</h2><button onClick={close}>关闭 ×</button></header>
+      <header><h2>{title}</h2><button aria-label="关闭" onClick={close}><Icon name="close" size={20}/></button></header>
       <div className="dialog-content">{children}</div>
     </div>
   </dialog>;

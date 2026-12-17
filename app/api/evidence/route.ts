@@ -37,7 +37,7 @@ zh 中文核心词，zh2 换一组中文同义词或上位概念，en 英文核�
 格式 {"zh":"劳动时间 外卖骑手","zh2":"平台劳动 时间控制","en":"working hours delivery riders","against":"rider autonomy flexible schedule"}`,
     {claim,exclude:exclude.slice(-40)}, d => ["zh","en","against"].every(k => !!str(d[k]) && str(d[k]).length <= 128));
   const [zh,zh2,en,against] = [terms.zh,terms.zh2,terms.en,terms.against].map(str);
-  step(`正在并行查文献库和知网、维普、万方 · ${zh} / ${en} / ${against}`);
+  step(`正在查文献库和知网、维普、万方…`);
   const remaining = new Set(exclude);
   const words = (...list:string[]) => [...new Set(list.filter(Boolean))];
   const groups = await Promise.all([
@@ -80,7 +80,7 @@ zh 中文核心词，zh2 换一组中文同义词或上位概念，en 英文核�
         add(hit);
       }
     } catch {
-      step("摘要筛选暂时失败，先列出题录，请自行阅读。");
+      step("摘要筛选暂时失败，先列出查到的文献，请自行阅读。");
       shortlist.forEach(add);
     }
   }

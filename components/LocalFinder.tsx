@@ -26,7 +26,7 @@ export function LocalFinder({sentence,close,choose,chosen}:Props) {
     try {
       const result = await (await post("search",{term})).json();
       setPapers(result.papers);
-      setMessage([result.papers.length ? "仅题录 · 请打开原文自行判断是否支持。" : "没有查到题录。可换关键词或手动录入。",...result.warnings].join(" "));
+      setMessage([result.papers.length ? "只查到文献信息，请打开原文自行判断。" : "没查到文献，可以换个词或直接录入。",...result.warnings].join(" "));
     } catch(e) { setMessage(explain(e)); }
     finally { setBusy(false); }
   }
@@ -36,12 +36,12 @@ export function LocalFinder({sentence,close,choose,chosen}:Props) {
       <label>按关键词查文献
         <input type="search" placeholder="例如　平台劳动 时间控制" maxLength={120} value={term} onChange={e=>setTerm(e.target.value)}/>
       </label>
-      <small>点击查询才会把上方关键词发送给 Crossref 和 OpenAlex。不会自动发送原句。</small>
+      <small>只把上方关键词发给 Crossref 和 OpenAlex，不发送原句。</small>
       <button disabled={busy || norm(term).length<2}>联网查询</button>
     </form>
     <p role="status">{message}</p>
     {papers.map(p=><section className="paper" key={p.key}>
-      <small>数据库题录 · 支持关系待确认</small>
+      <small>来自文献库，需自读原文</small>
       <h3>{p.title}</h3>
       <p className="secondary">{formatReference(p)}</p>
       <div className="actions">
@@ -54,11 +54,11 @@ export function LocalFinder({sentence,close,choose,chosen}:Props) {
       try { choose(manualPaper(citation,quote),true); } catch(err) {setError(explain(err));}
     }}>
       <h3>录入读过的文献</h3>
-      <small>离线可用。摘录保存在证据清单中，可下载复核清单留存。论文中只插入引用和文末条目。</small>
+      <small></small>
       <label>文末条目<textarea placeholder="作者. 题名[J]. 刊名, 年份, 卷(期): 页码." maxLength={1500} value={citation} onChange={e=>setCitation(e.target.value)}/></label>
-      <label>原文依据<textarea placeholder="粘贴能支持此句的原文，可附页码" maxLength={1000} value={quote} onChange={e=>setQuote(e.target.value)}/></label>
+      <label>原文依据<textarea placeholder="粘贴支持这句的原文，可附页码" maxLength={1000} value={quote} onChange={e=>setQuote(e.target.value)}/></label>
       {error && <p role="alert">{error}</p>}
-      <button className="primary" disabled={!citation.trim() || !quote.trim()}>确认支持并选用</button>
+      <button className="primary" disabled={!citation.trim() || !quote.trim()}>确认选用</button>
     </form>
   </Dialog>;
 }

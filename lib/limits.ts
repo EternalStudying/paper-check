@@ -20,7 +20,7 @@ export function ranges(doc: Doc) {
       size += s.text.length;
     }
     groups.forEach((sentences, i) => result.push({
-      label: (section.title || "正文") + (groups.length > 1 ? ` · 第 ${i+1}/${groups.length} 段` : ""),
+      label: (section.title || "正文") + (groups.length > 1 ? `，第 ${i+1}/${groups.length} 段` : ""),
       sentences
     }));
   }

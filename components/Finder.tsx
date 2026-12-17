@@ -54,7 +54,7 @@ export function Finder({sentence,papers,chosen,close,update,choose}:Props) {
   },[]);
   function upload(paper:Paper,file:File) {
     void run(async () => {
-      setStage("正在浏览器里逐页读取 PDF…");
+      setStage("正在读取 PDF…");
       if (file.size > LIMITS.file) throw new Error("PDF 过大，请压缩到 15 MB 以内。");
       const pages = await pdfPages(new Uint8Array(await file.arrayBuffer())).catch(e => {
         throw new Error(/[一-鿿]/.test(explain(e)) ? explain(e) : "打不开 PDF，请选择未加密、可复制文字的文件。");
@@ -63,7 +63,7 @@ export function Finder({sentence,papers,chosen,close,update,choose}:Props) {
       const result = await (await post("read",{claim:sentence.text,title:paper.title,pages})).json();
       if (result.mismatch) throw new Error(result.warning);
       if (mounted.current) update([{...paper,...result.judgment}]);
-      setStage("已读完你提供的 PDF，请核对原句。");
+      setStage("已读完 PDF，请核对原句。");
     });
   }
   return <Dialog title="找证据" close={close}>
@@ -71,13 +71,16 @@ export function Finder({sentence,papers,chosen,close,update,choose}:Props) {
     <p role="status">{stage}</p>
     {notices.map(n => <p className="warning" key={n}>{n}</p>)}
     {papers.map(p => <section className="paper" key={p.key}>
-      <small>{p.verified ? "已核实文献" : `未核实文献${siteOf(p.url) && " · " + siteOf(p.url) + "页面"}`} · {p.level}
-        {(p.verified || p.level !== "仅题录") && " · "+(p.level === "仅题录" ? "可能相关，需要自己读" : relation[p.relation])}</small>
+      <div className="paper-meta">
+        <small>{p.verified ? "已核实" : `未核实${siteOf(p.url) && "（" + siteOf(p.url) + "）"}`}{p.level !== "仅题录" && "，"+p.level}</small>
+        {p.level !== "仅题录" ? <strong data-relation={p.relation}>{relation[p.relation]}</strong>
+          : p.verified && <small>需自读原文</small>}
+      </div>
       <h3>{p.title}</h3>
       {(p.verified || p.venue) && <>
         <p className="secondary">{p.verified ? formatReference(p) : `《${p.venue}》${p.year}年${p.issue && `第${p.issue}期`}`}</p>
         {p.level !== "仅题录" && <p>{p.reason}</p>}
-        {p.quote && <blockquote>“{p.quote}” {p.quotePage ? "· PDF 第 "+p.quotePage+" 页" : "· 摘要"}</blockquote>}
+        {p.quote && <blockquote>“{p.quote}” {p.quotePage ? "（PDF 第 "+p.quotePage+" 页）" : "（摘要）"}</blockquote>}
       </>}
       <div className="actions">
         {/^https?:\/\//i.test(p.url) && <a target="_blank" rel="noopener noreferrer" href={p.url}>打开原文 ↗</a>}
@@ -93,8 +96,8 @@ export function Finder({sentence,papers,chosen,close,update,choose}:Props) {
           : p.relation !== "opposes" && <Paste paper={p} busy={busy} choose={choose}/>)}
       </div>
     </section>)}
-    <p className="secondary">未核实可能是数据库没有收录。知网、维普、万方的论文，读过原文并粘贴引用格式后可以选用。上传 PDF 时，浏览器只发送逐页文字供 DeepSeek 判断。请确保有权使用。</p>
-    <button disabled={busy} onClick={search}>{papers.length ? "继续找" : "重新找证据"}</button>
+    <p className="secondary">“未核实”只表示数据库里没查到，不等于造假。知网、维普、万方的论文，读过原文并粘贴引用格式就能选用。上传 PDF 只发送文字。</p>
+    <button disabled={busy} onClick={search}>{papers.length ? "继续找" : "重新找"}</button>
   </Dialog>;
 }
 
@@ -105,7 +108,7 @@ function Paste({paper,busy,choose}:{paper:Paper;busy:boolean;choose:Props["choos
   const site = siteOf(paper.url);
   if (!open) return <button disabled={busy} onClick={() => setOpen(true)}>我读过了，它支持这句</button>;
   return <div className="editor">
-    <p>在{site}打开这篇论文，点“引用”，复制 GB/T 7714 格式，粘贴到这里。导出时会原样使用。</p>
+    <p>在{site}点“引用”，把 GB/T 7714 格式粘贴到这里。</p>
     <textarea aria-label="粘贴引用格式" autoFocus value={text} placeholder="作者. 题名[J]. 刊名, 年份, 卷(期): 页码."
       onChange={e => {setText(e.target.value);setError("");}}/>
     {error && <p role="alert">{error}</p>}

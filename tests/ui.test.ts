@@ -7,6 +7,7 @@ import React, { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { transformSync } from "next/dist/build/swc/index.js";
 import { blocksFromText, buildDoc } from "../lib/text.ts";
+import { placeNotes } from "../components/noteLayout.ts";
 import { allSentences } from "../lib/desk.ts";
 import type { Paper } from "../lib/types.ts";
 
@@ -58,7 +59,7 @@ test("已核实的部分支持只能人工确认，反对和来源不明的文�
 const draft = "第一句。第二句。";
 const doc = buildDoc(blocksFromText(draft));
 test("首页显示简短用途说明，编译后隐藏",t => {
-  const intro = "放入论文，找出哪句话站不住脚，再找真实文献来补上证据。";
+  const intro = "逐句审读论文，标出推理疏漏，查找文献依据。";
   assert.ok(renderToStaticMarkup(createElement(Page)).includes(intro));
   const state = React.useState;
   t.mock.method(React,"useState",(initial:unknown) =>
@@ -90,4 +91,27 @@ test("展开报错只淡化其他引线，切换或收起后更新透明度",t =
     assert.deepEqual([...html.matchAll(/<g [^>]*opacity="([\d.]+)"/g)].map(m => Number(m[1])),expected);
     assert.equal(html.includes('aria-expanded="true"'),!!active);
   }
+});
+
+test("相邻批注利用正文空白，展开后保留前面的批注位置且不重叠", () => {
+  const notes = [200,240,280,310].map(y=>({y,height:104,expanded:false}));
+  const initial = placeNotes(notes,500,36);
+  assert.ok(initial);
+  assert.ok(initial[0].end < notes[0].y);
+  notes[1] = {...notes[1],expanded:true,height:380};
+  const expanded = placeNotes(notes,500,36);
+  assert.ok(expanded);
+  assert.equal(expanded[0].top,initial[0].top);
+  assert.equal(expanded[1].top,initial[1].top);
+  for (let i=1;i<notes.length;i++) {
+    assert.ok(expanded[i].top >= expanded[i-1].top + notes[i-1].height);
+  }
+});
+
+test("只有批注集中堆积才切换列表，长文里分散的批注仍与原句对齐", () => {
+  const notes = Array.from({length:30},(_,i)=>({y:200+i*150,height:104,expanded:false}));
+  const normal = placeNotes(notes,5000,36);
+  assert.deepEqual(normal?.map(n=>n.end),notes.map(n=>n.y));
+  assert.equal(placeNotes(notes.map(n=>({...n,y:n.y/10})),5000,36),null);
+  assert.deepEqual(placeNotes([],100,36),[]);
 });
