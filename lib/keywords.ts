@@ -135,9 +135,9 @@ export type KeywordHit = {
 };
 export function scoreCandidate(paper:Paper,plan:KeywordPlan,source:string,position:number):KeywordHit|null {
   const title=tokenize(paper.title);
-  if(!paper.url || !title || /^(?:component|dataset|paratext|peer-review|grant|journal-issue|journal-volume|supplementary-material|erratum|retraction)$/i.test(paper.type)
-    || /^(?:图|表|fig(?:ure)?|table|supplementary (?:table|figure)|附图|附表)\s*[sS]?\d/i.test(title)
-    || /^(?:correction to|erratum to|retracted|retraction notice)\b/i.test(title))return null;
+  if(!paper.url || !title || /^(?:component|dataset|paratext|peer-review|grant|journal-issue|journal-volume|supplementary-materials?|conference-abstract|erratum|retraction)$/i.test(paper.type)
+    || /^(?:图|表|fig(?:ure)?|table|supplementary (?:table|figure)|supplemental figure|附图|附表)\s*[sS]?\d/i.test(title)
+    || /^(?:supplement(?:al|ary) materials? (?:for|to)|correction to|erratum to|retracted|retraction notice)\b/i.test(title))return null;
   const abstract=tokenize(paper.abstract.slice(0,12000));
   const inTitle=(row:string[])=>matches(title,row,plan.exact);
   const inEither=(row:string[])=>inTitle(row)||matches(abstract,row,plan.exact);

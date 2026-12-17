@@ -1,9 +1,11 @@
-import { endpoint, required, Notice } from "../../../lib/server/api.ts";
+import { endpoint, required, Notice, object } from "../../../lib/server/api.ts";
 import { lookup, pool } from "../../../lib/server/catalog.ts";
 import { keywordPlan, orderHits, scoreCandidate, type KeywordHit } from "../../../lib/keywords.ts";
 import { norm } from "../../../lib/text.ts";
 
-// 关键词和可选领域是唯一的用户输入。原句相关性由浏览器补充排序。
+import { filtersFromForm, matchesPublication } from "../../../lib/publications.ts";
+
+// 原句只在浏览器参与排序，服务端同时限制文献库查询与返回的年份和类型。
 export const POST = endpoint(async data => {
   const term = required(data.term,120,"请输入 2 至 120 字的检索词。");
   if (norm(term).length < 2) throw new Notice("检索词太短");
@@ -11,14 +13,21 @@ export const POST = endpoint(async data => {
     required(data.field,48,"研究领域最多 48 字。");
   if (field && norm(field).length<2) throw new Notice("请输入至少两个字的研究领域。");
   const warnings:string[] = [];
-  const search = lookup(m=>warnings.push(m));
+  const input=data.filters===undefined?{}:data.filters;
+  if(!object(input))throw new Notice("筛选条件格式不正确。");
+  const {from="",to="",kind=""}=input;
+  if(typeof from!=="string" || typeof to!=="string" || typeof kind!=="string")throw new Notice("筛选条件格式不正确。");
+  const filters=filtersFromForm({from,to,kind});
+  if(!filters)throw new Notice("请检查年份范围与文献类型。");
+  const search = lookup(m=>warnings.push(m),filters);
   const plan = keywordPlan(term,field,data.exact===true);
   const groups = await Promise.all((["OpenAlex","Crossref"] as const).map(async source=>{
     // Crossref 匿名请求按单路处理。OpenAlex 同时保留原词与扩展检索。
     const queries = source==="Crossref" ? plan.queries.slice(-1) : plan.queries;
     const batches = await pool(queries,2,async query=>{
       const records = await search(source,query,20);
-      return (records??[]).map(({paper},i)=>scoreCandidate(paper,plan,source,i))
+      return (records??[]).filter(({paper})=>matchesPublication(paper,filters))
+        .map(({paper},i)=>scoreCandidate(paper,plan,source,i))
         .filter((hit):hit is KeywordHit=>!!hit);
     });
     return batches.flat();

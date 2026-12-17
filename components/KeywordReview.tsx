@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import type { KeywordHit } from "../lib/keywords.ts";
 import type { Paper } from "../lib/types.ts";
 import { reviewEvidenceText } from "../lib/evidence-review.ts";
+import { AbstractPreview } from "./AbstractPreview.tsx";
 import { Button } from "./Actions.tsx";
 
 export function KeywordReview({sentence,hit,choose,chosen}:{
@@ -31,11 +32,8 @@ export function KeywordReview({sentence,hit,choose,chosen}:{
       {chosen ? <b>已选用</b> : !open && !text && !page &&
         <Button onClick={confirm}>我读过了，它支持这句</Button>}
     </div>
-    {open && <div className="keyword-review">
-      {hit.preview ? <details>
-        <summary>查看摘要{hit.preview.length>=2400?"节选":""}</summary>
-        <p>{hit.preview}</p>
-      </details> : <small>文献库未提供摘要，可粘贴原文进行核对。</small>}
+    <div className="keyword-review" hidden={!open}>
+      {hit.preview ? <AbstractPreview abstract={hit.preview}/> : <small>文献库未提供摘要，可粘贴原文进行核对。</small>}
       {points.length>0 && <>
         <h4>逐项核对 · {text?"所贴原文":hit.preview?"摘要范围":"等待原文"}</h4>
         {points.map((point,i)=><div className="review-point" key={i}>
@@ -59,6 +57,6 @@ export function KeywordReview({sentence,hit,choose,chosen}:{
           <Button variant="primary" disabled={!validPage} onClick={confirm}>我读过了，它支持这句</Button>
         </div>
       </>}
-    </div>}
+    </div>
   </>;
 }

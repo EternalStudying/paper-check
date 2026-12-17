@@ -1,3 +1,4 @@
+import { providerFilters, type PublicationFilter } from "../publications.ts";
 import { norm } from "../text.ts";
 import { chineseNames, splitName } from "../gbt.ts";
 import type { Paper } from "../types.ts";
@@ -51,9 +52,12 @@ function record(row: Data, source: Source): RecordHit | null {
   const pdf = oa ? link(nested(row.best_oa_location).pdf_url) : "";
   const url = link(row.URL || row.url || location.landing_page_url || row.id) || (doi ? link("https://doi.org/" + doi) : "");
   if (web && !url) return null;
+  const sourceType=str(nested(location.source).type);
+  const type=oa && row.type==="article" && sourceType==="conference" ? "conference-paper" :
+    !oa && row.type==="posted-content" && row.subtype && row.subtype!=="preprint" ? "other" : str(row.type);
   const paper: Paper = {
     key: doi || norm(title), title, authors, year, doi, url,
-    type: str(row.type), venue: oa ? str(nested(location.source).display_name) : first(row["container-title"]),
+    type, venue: oa ? str(nested(location.source).display_name) : first(row["container-title"]),
     volume: field(b.volume || row.volume), issue: field(b.issue || row.issue),
     pages: field(row.page) || [...new Set([field(b.first_page),field(b.last_page)].filter(Boolean))].join("-"),
     abstract: web ? "" : oa ? inverted(row.abstract_inverted_index) : plain(str(row.abstract)),
@@ -65,7 +69,7 @@ function record(row: Data, source: Source): RecordHit | null {
   return { paper, pdf, ...(web && { text: plain(str(row.title) + "\n" + summary) }) };
 }
 
-export async function query(source: Source, term: string, count = 8): Promise<RecordHit[]> {
+export async function query(source: Source, term: string, count = 8, filters:PublicationFilter={}): Promise<RecordHit[]> {
   let rows;
   if (source === "DeepSeek") {
     rows = (await remote(deepBase() + "/v1/tools/search",
@@ -84,6 +88,8 @@ export async function query(source: Source, term: string, count = 8): Promise<Re
       url.searchParams.set("query.bibliographic", term);
       url.searchParams.set("rows", String(count));
     }
+    const filter=providerFilters(oa,filters);
+    if(filter)url.searchParams.set("filter",filter);
     const data = await remote(url);
     rows = oa ? data.results : nested(data.message).items;
   }
@@ -93,12 +99,12 @@ export async function query(source: Source, term: string, count = 8): Promise<Re
   return hits;
 }
 
-export function lookup(report: (message: string) => void) {
+export function lookup(report: (message: string) => void, filters:PublicationFilter={}) {
   const blocked = new Set<Source>();
   let line: Promise<unknown> = Promise.resolve();
   // Crossref 匿名并发很容易被限流，同一次请求里排队查。限流先等一下再试一次。
   function run(source: Source, term: string, count?: number): Promise<RecordHit[]> {
-    const once = () => query(source, term, count);
+    const once = () => query(source, term, count, filters);
     const twice = () => once().catch(async e => {
       if (!(e instanceof Notice) || e.status !== 429 || e.retryAfter) throw e;
       await new Promise(done => setTimeout(done, 1200));
