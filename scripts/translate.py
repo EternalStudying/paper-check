@@ -16,6 +16,11 @@ TERMS = {
     "prewetting": "预湿", "pre-wetting": "预湿", "prewetting treatment": "预湿处理",
     "lightweight aggregate concrete": "轻骨料混凝土", "lightweight aggregates": "轻骨料",
     "lightweight aggregate": "轻骨料", "expanded clay aggregate": "膨胀黏土骨料",
+    "early age autogeneous shrinkage": "早龄期自收缩", "autogeneous shrinkage": "自收缩",
+    "early age shrinkage": "早龄期收缩", "prewetting degree of ceramsite": "陶粒预湿程度",
+    "ordinary partland cement": "普通硅酸盐水泥", "water absorption": "吸水",
+    "pore size distribution": "孔径分布", "splitting tensile strength": "劈裂抗拉强度",
+    "elastic modulus": "弹性模量", "modulus of elasticity": "弹性模量",
     "early age autogenous shrinkage": "早龄期自收缩", "early-age autogenous shrinkage": "早龄期自收缩",
     "alkali-activated slag": "碱激发矿渣", "ordinary portland cement": "普通硅酸盐水泥",
     "water absorption and desorption": "吸水与释水", "internal relative humidity": "内部相对湿度",
@@ -80,11 +85,13 @@ def translate(text, root):
         elif mapping:
             value = re.sub(r"T\d+", lambda m: mapping[m[0]], value)
         value = value.replace("▁", " ").strip()
-        if (not value or re.search(r"(.{1,12})\1{5,}", value)
+        # Ambiguous source wording is safer to show verbatim than to guess at the comparison.
+        if (re.match(r"in contract to\s", sentence, re.I)
+                or not value or re.search(r"(.{1,12})\1{5,}", value)
                 or len(value) > max(90, len(sentence)*2)
                 or (mapping and re.search(r"T\d{2}", value))):
             value = "【此句译文不可靠，保留原文】" + sentence
-        output.append(value)
+        output.append(value.replace(",", "，") if not re.search(r"\d,\d", value) and not value.startswith("【") else value)
     return "\n".join(output)
 
 
