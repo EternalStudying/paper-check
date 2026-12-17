@@ -27,7 +27,33 @@ test("不同文献库的同类记录合并，会议摘要不视为会议全文�
   assert.equal(publicationKind({...item,title:"Peer review of concrete research"}),"journal");
   assert.equal(publicationKind({...item,title:"陶粒混凝土综述"}),"review");
   assert.equal(providerFilters(false,{}),"");
-  assert.equal(providerFilters(true,{kind:"conference"}),"type:conference-paper");
+  assert.equal(providerFilters(false,{kind:"conference"}),"type:proceedings-article");
+});
+
+test("会议论文在结果内筛选和重新查库一致，排除期刊和单独的会议摘要",async t=>{
+  process.env.PAPER_DATA_DIR=":memory:";
+  const oa=[
+    ["a","article","conference"],["b","conference-paper","conference"],
+    ["c","article","journal"],["d","conference-abstract","conference"]
+  ].map(([id,type,source])=>({id:"https://example.org/"+id,type,publication_year:2023,
+    title:"Ceramsite study "+id,primary_location:{source:{type:source}}}));
+  const sent:string[]=[];
+  t.mock.method(globalThis,"fetch",async (url:URL)=>{
+    const filter=url.searchParams.get("filter")||"";
+    sent.push(filter);
+    if(!url.searchParams.has("search"))return Response.json({message:{items:[]}});
+    const types=filter.match(/(?:^|,)type:([^,]+)/)?.[1].split("|");
+    const results=oa.filter(r=>!types||types.includes(r.type));
+    return Response.json({results});
+  });
+  const call=async(filters:unknown)=>(await POST(request({term:"ceramsite",filters}))).json();
+  const all=await call({});
+  const local=all.papers.filter((p:typeof item)=>matchesPublication(p,{kind:"conference"}));
+  assert.equal(local.length,2);
+  const remote=await call({kind:"conference",from:"2022"});
+  assert.deepEqual(remote.papers,local);
+  assert.ok(sent.includes("from-pub-date:2022-01-01,type:proceedings-article"));
+  assert.ok(sent.some(s=>s.includes("from_publication_date:2022-01-01")&&s.includes("type:")));
 });
 
 test("按年、按类型对两库发送限定条件，返回的越界记录仍在服务端拦截",async t=>{

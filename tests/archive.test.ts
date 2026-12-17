@@ -17,6 +17,16 @@ test("校阅备份保留两种检查、编辑进度和证据，恢复时清除�
   assert(!raw.includes("owner-id") && !raw.includes("private-rev"));
   assert.deepEqual(await unpack(file(JSON.parse(raw))),JSON.parse(JSON.stringify({...work,id:"",rev:"",updated:0})));
 });
+test("每篇稿件的检索领域可以随备份恢复，兼容未记录领域的旧版文件",async()=>{
+  const work=exampleWork();
+  const saved=JSON.parse(await backup({...work,searchField:"材料科学"}).text());
+  assert.equal((await unpack(file(saved))).searchField,"材料科学");
+  delete saved.work.searchField;
+  assert.equal((await unpack(file(saved))).searchField,undefined);
+  for(const searchField of ["文".repeat(49),123,{}]){
+    await assert.rejects(unpack(file({...saved,work:{...saved.work,searchField}})),/完整 JSON/);
+  }
+});
 test("无效的备份版本、原句编号、站外脚本链接和无效关联都被拒绝",async()=>{
   const contents=JSON.parse(await backup({...exampleWork(),results:{s2:[paper]}}).text());
   await assert.rejects(unpack(file({})),/完整 JSON/);

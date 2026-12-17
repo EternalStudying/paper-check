@@ -29,6 +29,30 @@ test("无显著差异、相反结论、混合结果和标题相关必须区分",
   assert.equal(status("工作记忆与注意的关系"),"limited");
   assert.equal(status("无关研究"),"missing");
 });
+test("即使数值和单位相同，也要区分起点、变化量与终值",()=>{
+  const pairs=[
+    ["孔隙率降低了20%。","孔隙率降低到20%。"],
+    ["孔隙率降低至 20%。","孔隙率降低了２０％。"],
+    ["抗压强度提高了20%。","抗压强度提高到了约 20%。"],
+    ["抗压强度增加了 20 MPa。","Compressive strength increased to 20 MPa."],
+    ["抗压强度提高到 20 MPa。","Compressive strength increased by 20 MPa."],
+    ["学习成绩下降了10%。","学习成绩从10%下降到5%。"],
+  ];
+  for(const [target,quote] of pairs){
+    const result=analyzeClaim(target,quote).findings[0];
+    assert.equal(result.state,"limited",target+quote);
+    assert.match(result.note,/变化幅度|终值/);
+    const verdict=judge({relation:"supports",quote,quotePage:2},["",quote],target);
+    assert.equal(verdict.relation,"qualifies",target+quote);
+    assert.equal(verdict.quotePage,2);
+  }
+  for(const [target,quote] of [
+    ["抗压强度提高了20%。","Compressive strength increased by 20%."],
+    ["孔隙率降低到 20%。","孔隙率降至20%。"],
+  ])assert.equal(judge({relation:"supports",quote},quote,target).relation,"supports");
+  const unknown="样本覆盖率提高到20%。";
+  assert.equal(judge({relation:"supports",quote:unknown},unknown,"样本覆盖率提高了20%。").relation,"qualifies");
+});
 test("不同研究对象和相关性证据不能用来确认因果",()=>{
   const analysis=analyzeClaim("短视频导致大学生学习成绩下降。","Short video use was associated with lower academic performance in school children.");
   assert.ok(analysis.missing.includes("大学生"));

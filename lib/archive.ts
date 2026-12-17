@@ -47,6 +47,7 @@ const review=z.object({
 const contents=review.extend({
   name:text,draft:text,blocks:z.array(z.object({heading:z.boolean(),text})).optional(),excluded:z.array(text),
   demo:z.boolean(),doc:doc.optional(),index:number,online:z.boolean(),editing:text.optional(),
+  searchField:text.trim().min(1).max(48).optional(),
   evidence:z.array(z.object({
     sentenceId:z.union([sid,text.regex(/^removed-\d+$/)]),paper,confirmedByUser:z.boolean(),
     needsReview:z.boolean().optional(),original:text.optional()

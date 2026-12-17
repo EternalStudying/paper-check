@@ -48,7 +48,8 @@ export function matchesPublication(p:Pick<Paper,"type"|"title"|"year">,filter:Pu
 }
 
 const providerTypes:Record<Kind,[string,string]>={
-  journal:["article","journal-article"],conference:["conference-paper","proceedings-article"],
+  // OpenAlex 的会议来源也会收录为 article，取回后由 catalog 归类并按实际类型复筛。
+  journal:["article","journal-article"],conference:["conference-paper|article","proceedings-article"],
   thesis:["dissertation","dissertation"],review:["review|article","journal-article"],
   preprint:["preprint","posted-content"],book:["book|book-chapter","book"],report:["report","report"]
 };

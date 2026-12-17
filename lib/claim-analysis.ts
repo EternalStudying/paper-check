@@ -7,8 +7,8 @@ const indicators=["自收缩","干燥收缩","抗压强度","抗折强度","抗�
 type Direction="up"|"down"|"none"|"unknown";
 function direction(s:string):Direction {
   if(/未显著|未提高|未降低|未增加|未下降|不增加|未改变|无显著|不显著|没有显著|未发现|未见|未能|并未|没有(?:降低|提高|增加|减少)|无明显|无影响|\b(?:no|not|neither|insignificant|unchanged|non-significant|failed to)\b/i.test(s))return "none";
-  const up=/升至|提高|提升|增大|增加|增长|升高|上升|增强|高于|正相关|\b(?:increas\w*|rais\w*|improv\w*|higher|enhanc\w*|rose|greater|positive(?:ly)?)\b/i.test(s);
-  const down=/降至|降低|下降|减少|减小|减弱|低于|负相关|\b(?:decreas\w*|reduc\w*|declin\w*|lower\w*|fell|less|negative(?:ly)?)\b/i.test(s);
+  const up=/[升增][至到]|提高|提升|增大|增加|增长|升高|上升|增强|高于|正相关|\b(?:increas\w*|rais\w*|improv\w*|higher|enhanc\w*|rose|greater|positive(?:ly)?)\b/i.test(s);
+  const down=/[降减][至到]|降低|下降|减少|减小|减弱|低于|负相关|\b(?:decreas\w*|reduc\w*|declin\w*|lower\w*|fell|less|negative(?:ly)?)\b/i.test(s);
   return up===down?"unknown":up?"up":"down";
 }
 function metricNames(s:string) {
@@ -48,7 +48,8 @@ function compare(target:ReturnType<typeof clauses>[number],source:ReturnType<typ
   if(!best)return result("missing","未找到可以比较的结果。");
   if(check){
     if(!sameValue(best))return result("limited","方向相同，未在同一指标旁找到该数值与单位。",best.sentence);
-    if(target.values.length!==1 || best.values.length!==1 || /分别|降至|升至|达到|\b(?:respectively|from|to)\s+\d/i.test(best.part+" "+target.part))
+    if(target.values.length!==1 || best.values.length!==1 || check.role==="start" ||
+      best.values[0].role!==check.role || /分别|\brespectively\b/i.test(best.part+" "+target.part))
       return result("limited","需区分变化幅度、终值和多组结果。",best.sentence);
   }
   return result("consistent",check?"指标、方向与数值表述一致，仍需核实条件。":"指标与方向表述一致，仍需核实条件。",best.sentence);
