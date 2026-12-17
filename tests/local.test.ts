@@ -20,7 +20,7 @@ test("示例五类问题都能离线定位，原稿不发往服务端",t=>{
   t.mock.method(globalThis,"fetch",()=>assert.fail("不应访问网络"));
   const issues=inspect(sample);
   assert.deepEqual(new Set(issues.map(d=>d.kind)),new Set(["missing","causal","general","concept","citation"]));
-  assert.ok(issues.find(d=>d.kind==="citation")?.reason.includes("虚构"));
+  assert.ok(issues.find(d=>d.kind==="citation")?.reason.includes("出处待补充"));
   assert.equal(issues.filter(d=>d.kind==="citation").length,1);
 });
 test("独立稿件支持同一句多处提示，放缓语气仍需为数据补证据",()=>{
@@ -68,6 +68,7 @@ test("原句核对保留小数点、正负号与百分号",()=>{
     assert.equal(judge({quote,relation:"supports"},"实验结果为-1.5%。").relation,"unclear");
 });
 test("状态接口不泄漏密钥。主动关键词查找不依赖大模型，只返回去重后的题录",async t=>{
+  process.env.PAPER_DATA_DIR=":memory:";
   process.env.DEEPSEEK_API_KEY="test-key";
   assert.deepEqual(await GET().json(),{mode:"online"});
   delete process.env.DEEPSEEK_API_KEY;
@@ -78,7 +79,7 @@ test("状态接口不泄漏密钥。主动关键词查找不依赖大模型，�
     const hit={title:["Library habits and learning"],URL:"https://example.org/book",abstract:"不能仅凭此摘要下判断"};
     return Response.json({results:[hit],message:{items:[hit]}});
   });
-  const req=(term:string)=>new Request("http://localhost/api/search",{method:"POST",body:JSON.stringify({term,claim:"private-text"})});
+  const req=(term:string)=>new Request("http://localhost/api/search",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({term,claim:"private-text"})});
   assert.equal((await POST(req(" "))).status,400);
   const {papers}=await (await POST(req("reading habits"))).json();
   assert.equal(urls.length,2);
@@ -97,5 +98,5 @@ test("暂时撤证不改变复核清单，待复核证据只保留在清单中",
   assert.match(report,/缺证据 · 待修改/);
   assert.ok(report.includes(quote));
   assert.equal(manuscript(doc,evidence).references.length,0);
-  assert.ok(!supportsOf(buildDoc(blocksFromText(sample)),[]).some(s=>s.label.includes("虚构作者")));
+  assert.ok(!supportsOf(buildDoc(blocksFromText(sample)),[]).some(s=>s.label.includes("出处待补充")));
 });

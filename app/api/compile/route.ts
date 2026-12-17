@@ -23,8 +23,11 @@ export const POST = endpoint(async data => {
   const cited = new Set(Array.isArray(data.cited) ? data.cited : []);
   // 报错太多等于没有重点，按句数限量。
   const limit = Math.min(20, Math.max(5, Math.ceil(sentences.length / 5)));
+  const ids = new Set(sentences.map(s=>s.id));
   const result = await ask("compile", prompt, { limit, context, sentences, cited: sentences.filter(s => cited.has(s.id)).map(s => s.id) },
-    v => Array.isArray(v.diagnostics));
+    v => Array.isArray(v.diagnostics) && v.diagnostics.length<=LIMITS.sentences*kinds.length && (!v.diagnostics.length || v.diagnostics.some(d=>
+      object(d) && typeof d.sentenceId==="string" && ids.has(d.sentenceId) && kinds.some(k=>k===d.kind) &&
+      [d.reason,d.direction].every(s=>!!str(s) && str(s).length<=600))));
   const diagnostics: Diagnostic[] = [];
   for (const d of result.diagnostics as unknown[]) {
     if (!object(d)) continue;

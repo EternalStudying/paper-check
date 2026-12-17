@@ -7,72 +7,89 @@ import { LIMITS } from "../lib/limits.ts";
 import { siteOf } from "../lib/sites.ts";
 import { pasteCitation } from "../lib/cites.ts";
 import type { Paper, Sentence } from "../lib/types.ts";
-import { Dialog } from "./Dialog";
+import { Icon } from "./Icon.tsx";
 
 type Props = {
-  sentence: Sentence; papers:Paper[]; chosen:string[]; close:()=>void;
+  sentence: Sentence; papers:Paper[]; chosen:string[]; auto?:boolean;
   update:(papers:Paper[])=>void; choose:(paper:Paper,confirmed:boolean)=>void;
 };
 const relation = {supports:"支持",opposes:"反对",qualifies:"部分支持",unclear:"不明确"};
-export function Finder({sentence,papers,chosen,close,update,choose}:Props) {
+export function Finder({sentence,papers,chosen,auto,update,choose}:Props) {
   const [busy,setBusy] = useState(false);
   const [stage,setStage] = useState("");
   const [notices,setNotices] = useState<string[]>([]);
-  const mounted = useRef(false);
-  const running = useRef(false);
-  const warn = (s:string) => setNotices(v => [...new Set([...v,s])]);
-  async function run(fn:()=>Promise<void>) {
-    if (running.current) return;
-    running.current = true;
+  const active=useRef<AbortController|null>(null);
+  const warn=(s:string)=>setNotices(v=>[...new Set([...v,s])]);
+  function stop() {
+    active.current?.abort();
+    active.current=null;
+    setBusy(false);
+    setStage("");
+  }
+  async function run(fn:(signal:AbortSignal)=>Promise<void>) {
+    if(active.current) return;
+    const controller=new AbortController();
+    active.current=controller;
     setBusy(true);
     setNotices([]);
-    try { await fn(); }
-    catch (e) { setStage(""); warn(explain(e)); }
-    finally { running.current = false; setBusy(false); }
+    try {await fn(controller.signal);}
+    catch(e){
+      if(!controller.signal.aborted){
+        setStage("");
+        warn(explain(e));
+      }
+    } finally {
+      if(active.current===controller){active.current=null;setBusy(false);}
+    }
   }
   function search() {
-    void run(async () => {
+    void run(async signal => {
       setStage("正在准备检索词…");
       const exclude = papers.flatMap(p => [p.key,norm(p.title)]);
-      const res = await post("evidence",{claim:sentence.text,exclude});
+      const res = await post("evidence",{claim:sentence.text,exclude},signal);
       await events(res,e => {
-        if (!mounted.current) return;
+        if (signal.aborted) return;
         if (e.type === "step") {
           if (/结果可能不全|限流|没能|不可用|失败|没有找到/.test(e.text)) warn(e.text);
           else setStage(e.text);
         }
         if (e.type === "papers") update(e.papers);
         if (e.type === "paper") update([e.paper]);
-        if (e.type === "done") setStage(e.note);
+        if (e.type === "done") setStage(e.note.startsWith("本批")?"":e.note);
       });
     });
   }
   useEffect(() => {
-    mounted.current = true;
-    if (!papers.length) search();
-    return () => { mounted.current = false; };
+    // 只响应作者点下的查找操作。刷新页面、切回旧记录不能重复发送原句。
+    const start=auto && !papers.length ? setTimeout(search,0) : undefined;
+    return ()=>{clearTimeout(start);active.current?.abort();active.current=null;};
   },[]);
   function upload(paper:Paper,file:File) {
-    void run(async () => {
+    void run(async signal => {
       setStage("正在读取 PDF…");
       if (file.size > LIMITS.file) throw new Error("PDF 过大，请压缩到 15 MB 以内。");
       const pages = await pdfPages(new Uint8Array(await file.arrayBuffer())).catch(e => {
         throw new Error(/[一-鿿]/.test(explain(e)) ? explain(e) : "打不开 PDF，请选择未加密、可复制文字的文件。");
       });
+      signal.throwIfAborted();
       setStage("正在核对题名和原句…");
-      const result = await (await post("read",{claim:sentence.text,title:paper.title,pages})).json();
+      const result = await (await post("read",{claim:sentence.text,title:paper.title,pages},signal)).json();
       if (result.mismatch) throw new Error(result.warning);
-      if (mounted.current) update([{...paper,...result.judgment}]);
-      setStage("已读完 PDF，请核对原句。");
+      signal.throwIfAborted();
+      update([{...paper,...result.judgment}]);
+      setStage("");
     });
   }
-  return <Dialog title="找证据" close={close}>
-    <p className="claim">{sentence.text}</p>
-    <p role="status">{stage}</p>
+  return <div className="finder-results">
+    <div className="finder-status">
+      <span role="status">{busy && <i/>}{stage || (papers.length ? papers.length+" 篇候选文献" : "")}</span>
+      {busy ? <button onClick={stop}>停止查找</button> :
+        <button className="primary" onClick={search}><Icon name="search" size={16}/>{papers.length?"继续找":"开始检索"}</button>}
+    </div>
     {notices.map(n => <p className="warning" key={n}>{n}</p>)}
     {papers.map(p => <section className="paper" key={p.key}>
       <div className="paper-meta">
-        <small>{p.verified ? "已核实" : `未核实${siteOf(p.url) && "（" + siteOf(p.url) + "）"}`}{p.level !== "仅题录" && "，"+p.level}</small>
+        <small>{p.verified ? "已查到题录" : `未核实${siteOf(p.url) && "（" + siteOf(p.url) + "）"}`}{p.level !== "仅题录" && "，"+p.level}</small>
         {p.level !== "仅题录" ? <strong data-relation={p.relation}>{relation[p.relation]}</strong>
           : p.verified && <small>需自读原文</small>}
       </div>
@@ -83,7 +100,7 @@ export function Finder({sentence,papers,chosen,close,update,choose}:Props) {
         {p.quote && <blockquote>“{p.quote}” {p.quotePage ? "（PDF 第 "+p.quotePage+" 页）" : "（摘要）"}</blockquote>}
       </>}
       <div className="actions">
-        {/^https?:\/\//i.test(p.url) && <a target="_blank" rel="noopener noreferrer" href={p.url}>打开原文 ↗</a>}
+        {/^https?:\/\//i.test(p.url) && <a target="_blank" rel="noopener noreferrer" href={p.url}>打开原文<Icon name="outside" size={14}/></a>}
         {p.verified && (chosen.includes(p.key) ? <b>已选用</b> : <>
           {p.relation === "supports" && p.level !== "仅题录" &&
             <button disabled={busy} className="primary" onClick={() => choose(p,false)}>选用</button>}
@@ -96,9 +113,8 @@ export function Finder({sentence,papers,chosen,close,update,choose}:Props) {
           : p.relation !== "opposes" && <Paste paper={p} busy={busy} choose={choose}/>)}
       </div>
     </section>)}
-    <p className="secondary">“未核实”只表示数据库里没查到，不等于造假。知网、维普、万方的论文，读过原文并粘贴引用格式就能选用。上传 PDF 只发送文字。</p>
-    <button disabled={busy} onClick={search}>{papers.length ? "继续找" : "重新找"}</button>
-  </Dialog>;
+    {papers.length>0 && <small>上传 PDF 后，逐页文字将发送给 DeepSeek。</small>}
+  </div>;
 }
 
 function Paste({paper,busy,choose}:{paper:Paper;busy:boolean;choose:Props["choose"]}) {

@@ -5,6 +5,7 @@ import https from "node:https";
 import { LIMITS } from "../limits.ts";
 import { agent } from "./remote.ts";
 import { link } from "./catalog.ts";
+import { ensureActive, requestSignal } from "./api.ts";
 
 const blocked = new BlockList();
 const fakeIP = new BlockList();
@@ -23,13 +24,14 @@ export function publicIP(address: string) {
 
 // 仅供数据库返回的开放 PDF。每跳检查全部解析结果，并直接连接检查过的 IP，避免二次解析。
 export async function download(raw: string): Promise<Uint8Array> {
-  const signal = AbortSignal.timeout(15000);
+  ensureActive();
+  const signal = requestSignal(15000);
   let url = new URL(link(raw));
   for (let hop = 0; hop <= 3; hop++) {
     const host = url.hostname.replace(/^\[|\]$/g,"");
     if (url.port || /(^|\.)(localhost|local|internal)\.?$/i.test(host)) throw new Error("禁止访问非公网地址");
     const literal = isIP(host);
-    const allowFake = !literal && process.env.ALLOW_FAKE_IP === "1";
+    const allowFake = !literal && process.env.NODE_ENV!=="production" && process.env.ALLOW_FAKE_IP === "1";
     const addresses = literal ? [{address:host}] : await Promise.race([
       dns.lookup(host,{all:true}),
       new Promise<never>((_,reject) => signal.addEventListener("abort", () => reject(new Error("解析超时")),{once:true}))

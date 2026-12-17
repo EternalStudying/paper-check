@@ -1,7 +1,7 @@
 import type { EvidenceEvent, Paper } from "../../../lib/types.ts";
 import { norm } from "../../../lib/text.ts";
 import { pdfPages } from "../../../lib/pdf.ts";
-import { endpoint, Notice, object, str } from "../../../lib/server/api.ts";
+import { endpoint, ensureActive, Notice, object, str, withCancellation } from "../../../lib/server/api.ts";
 import { ask } from "../../../lib/server/remote.ts";
 import { claimOf, judge, rank, read } from "../../../lib/server/reading.ts";
 import { lookup, pool, type RecordHit } from "../../../lib/server/catalog.ts";
@@ -35,7 +35,7 @@ async function evidence(claim:string, exclude:string[], emit:Emit) {
   const terms = await ask("terms", `提炼学术检索词，继续找时换同义词和角度，避开 exclude 中的文献。每组 2 到 4 个词，用空格隔开，不超过 100 字，不写整句。
 zh 中文核心词，zh2 换一组中文同义词或上位概念，en 英文核心词，against 能找到相反结论的英文词。
 格式 {"zh":"劳动时间 外卖骑手","zh2":"平台劳动 时间控制","en":"working hours delivery riders","against":"rider autonomy flexible schedule"}`,
-    {claim,exclude:exclude.slice(-40)}, d => ["zh","en","against"].every(k => !!str(d[k]) && str(d[k]).length <= 128));
+    {claim,exclude:exclude.slice(-40)}, d => ["zh","en","against"].every(k => !!str(d[k]) && str(d[k]).length <= 128) && str(d.zh2).length<=128);
   const [zh,zh2,en,against] = [terms.zh,terms.zh2,terms.en,terms.against].map(str);
   step(`正在查文献库和知网、维普、万方…`);
   const remaining = new Set(exclude);
@@ -80,6 +80,7 @@ zh 中文核心词，zh2 换一组中文同义词或上位概念，en 英文核�
         add(hit);
       }
     } catch {
+      ensureActive();
       step("摘要筛选暂时失败，先列出查到的文献，请自行阅读。");
       shortlist.forEach(add);
     }
@@ -102,7 +103,7 @@ zh 中文核心词，zh2 换一组中文同义词或上位概念，en 英文核�
       // 全文里没找到能逐字对上的原句时，保留摘要阶段已经核对过的判断。
       if (!result.judgment.quote && paper.quote) return;
       emit({type:"paper",paper:{...display(paper),...result.judgment}});
-    } catch { failed++; }
+    } catch { ensureActive();failed++; }
   });
   if (failed && done < 3) step(`有 ${failed} 篇没能读到全文，保留按摘要的判断。可自行上传 PDF。`);
   const verified = selected.filter(h => h.paper.verified).length;
@@ -114,18 +115,19 @@ zh 中文核心词，zh2 换一组中文同义词或上位概念，en 英文核�
 export const POST = endpoint(async data => {
   const claim = claimOf(data);
   const exclude = Array.isArray(data.exclude) ? data.exclude.map(str).filter(Boolean) : [];
-  if (exclude.length > 600) throw new Notice("已查看的文献太多，请换一个论断。");
+  if (exclude.length > 600 || exclude.some(k=>k.length>1200)) throw new Notice("已查看的文献太多，请换一个论断。");
+  const stop=new AbortController();
   let closed = false;
   const stream = new ReadableStream({
     async start(controller) {
       const emit:Emit = event => {
         if (!closed) controller.enqueue(new TextEncoder().encode(JSON.stringify(event) + "\n"));
       };
-      try { await evidence(claim, exclude, emit); }
+      try { await withCancellation(stop.signal,()=>evidence(claim,exclude,emit)); }
       catch (e) { emit({ type:"error", message:e instanceof Notice ? e.message : "找证据中断，请稍后重试。" }); }
       finally { if (!closed) controller.close(); }
     },
-    cancel() { closed = true; }
+    cancel() { closed = true;stop.abort(); }
   });
   return new Response(stream, {headers:{"Content-Type":"application/x-ndjson; charset=utf-8","Cache-Control":"no-store","X-Accel-Buffering":"no"}});
 });

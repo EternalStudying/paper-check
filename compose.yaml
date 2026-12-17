@@ -1,0 +1,51 @@
+services:
+  web:
+    build:
+      context: .
+      args:
+        SITE_ORIGIN: ${SITE_ORIGIN:-}
+    init: true
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${APP_PORT:-3210}:3000"
+    volumes:
+      - usage:/app/data
+    environment:
+      SITE_ORIGIN: ${SITE_ORIGIN:-}
+      TRUST_PROXY: ${TRUST_PROXY:-0}
+      PAPER_ACCESS_CODES: ${PAPER_ACCESS_CODES:-}
+      PUBLIC_AI: ${PUBLIC_AI:-0}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      DEEPSEEK_MODEL: ${DEEPSEEK_MODEL:-deepseek-flash}
+      DEEPSEEK_BASE_URL: ${DEEPSEEK_BASE_URL:-https://api.deepseek.com}
+      CROSSREF_BASE_URL: ${CROSSREF_BASE_URL:-https://api.crossref.org}
+      OPENALEX_BASE_URL: ${OPENALEX_BASE_URL:-https://api.openalex.org}
+      OPENALEX_API_KEY: ${OPENALEX_API_KEY:-}
+      DAILY_LIMIT: ${DAILY_LIMIT:-40}
+      MINUTE_LIMIT: ${MINUTE_LIMIT:-20}
+      SITE_DAILY_LIMIT: ${SITE_DAILY_LIMIT:-1000}
+      PROVIDER_DAILY_LIMIT: ${PROVIDER_DAILY_LIMIT:-500}
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+  caddy:
+    profiles: [public]
+    image: caddy:2-alpine
+    depends_on:
+      web:
+        condition: service_healthy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN:-localhost}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+      - caddy_config:/config
+volumes:
+  usage:
+  certificates:
+  caddy_config:

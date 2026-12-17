@@ -1,14 +1,9 @@
-import { isIP } from "node:net";
+import { AsyncLocalStorage } from "node:async_hooks";
+import { Notice, authorize, quota } from "./access.ts";
+export { Notice } from "./access.ts";
 import { LIMITS, splitAdvice } from "../limits.ts";
 import type { Sentence } from "../types.ts";
 
-export class Notice extends Error {
-  status: number;
-  constructor(message: string, status = 400) {
-    super(message);
-    this.status = status;
-  }
-}
 export type Data = Record<string, unknown>;
 export const object = (v: unknown): v is Data => !!v && typeof v === "object" && !Array.isArray(v);
 export const str = (v: unknown) => typeof v === "string" ? v.trim() : "";
@@ -34,23 +29,6 @@ export function scope(data: Data): Sentence[] {
   });
 }
 
-// 各路由可能分开加载，共用当前进程的每日额度。
-const runtime = globalThis as typeof globalThis & { compilerQuota?: {day:string; visits:Map<string,number>} };
-const quotaState = runtime.compilerQuota ??= {day:"",visits:new Map<string,number>()};
-function quota(req: Request) {
-  const today = new Date().toISOString().slice(0,10);
-  const {visits} = quotaState;
-  if (today !== quotaState.day) { quotaState.day = today; visits.clear(); }
-  const raw = req.headers.get("x-real-ip") || req.headers.get("x-forwarded-for")?.split(",")[0].trim() || "";
-  const ip = isIP(raw) ? raw : "unknown";
-  const limit = Number(process.env.DAILY_LIMIT || 40);
-  const count = visits.get(ip) || 0;
-  if (count >= (Number.isSafeInteger(limit) && limit >= 0 ? limit : 40)) {
-    throw new Notice("今天的使用次数已用完，请明天再试。", 429);
-  }
-  visits.set(ip, count + 1);
-}
-
 export async function bounded(source: Request | Response, max: number) {
   const tooLarge = new Notice("内容太大，请缩短文字后重试。", 413);
   if (Number(source.headers.get("content-length")) > max) {
@@ -71,20 +49,49 @@ export async function bounded(source: Request | Response, max: number) {
   return Buffer.concat(chunks);
 }
 
+export function failure(error: unknown) {
+  const problem = error instanceof Notice ? error : new Notice("联网服务暂时不可用，请稍后重试。",503);
+  const headers = new Headers({"Cache-Control":"private, no-store"});
+  if (problem.retryAfter) headers.set("Retry-After",String(problem.retryAfter));
+  return Response.json({error:problem.message},{status:problem.status,headers});
+}
+
+export async function requestBody(request:Request, bytes:number) {
+  const raw=await bounded(request,bytes);
+  try {
+    const data:unknown = JSON.parse(raw.toString());
+    if (object(data)) return data;
+  } catch { /* 统一处理无效 JSON */ }
+  throw new Notice("请求格式有误，请刷新后重试。");
+}
+
+const signals = new AsyncLocalStorage<AbortSignal>();
+export function requestSignal(timeout:number) {
+  const parent = signals.getStore();
+  const local = AbortSignal.timeout(timeout);
+  return parent ? AbortSignal.any([parent,local]) : local;
+}
+export function ensureActive() {
+  if (signals.getStore()?.aborted) throw new Notice("请求已取消或超时，请重试。",504);
+}
+export function withCancellation<T>(signal:AbortSignal,run:()=>T) {
+  const parent=signals.getStore();
+  return signals.run(parent?AbortSignal.any([parent,signal]):signal,run);
+}
+
 export function endpoint(fn: (data: Data) => Promise<object>, maxBytes = 512 * 1024, needsModel = true) {
   return async (request: Request) => {
     try {
-      if (needsModel && !process.env.DEEPSEEK_API_KEY?.trim()) throw new Notice("服务端还没配置 DEEPSEEK_API_KEY。请联系维护者配置后重启，或按 README 启动本地模拟服务。", 503);
-      quota(request);
-      const bytes = await bounded(request, maxBytes);
-      let data;
-      try { data = JSON.parse(bytes.toString()); } catch { throw new Notice("请求格式有误，请刷新后重试。"); }
-      if (!object(data)) throw new Notice("请发送有效的论文内容。");
-      const result = await fn(data);
-      return result instanceof Response ? result : Response.json(result);
+      const id=authorize(request,needsModel);
+      const data=await requestBody(request,maxBytes);
+      request.signal.throwIfAborted();
+      quota(id);
+      const signal=AbortSignal.any([request.signal,AbortSignal.timeout(180_000)]);
+      const result=await signals.run(signal,()=>fn(data));
+      if (result instanceof Response) return result;
+      return Response.json(result,{headers:{"Cache-Control":"private, no-store"}});
     } catch (error) {
-      const problem = error instanceof Notice ? error : new Notice("服务暂时不可用，请稍后重试。", 502);
-      return Response.json({ error: problem.message }, { status: problem.status });
+      return failure(error);
     }
   };
 }

@@ -6,6 +6,20 @@ import type { Doc, Evidence, Paper } from "./types.ts";
 import { LIMITS } from "./limits.ts";
 
 type Element = { type:string; children?:Element[]; styleName?:string; styleId?:string; value?:string };
+export async function importDraft(file:File) {
+  if (/\.txt$/i.test(file.name)) {
+    if (file.size>LIMITS.context*4) throw new Error("文本过长，请将全文分成 6 万字以内的稿件。");
+    const bytes=await file.arrayBuffer();
+    let draft="";
+    try {draft=new TextDecoder("utf-8",{fatal:true}).decode(bytes);}
+    catch {throw new Error("请将文本保存为 UTF-8 编码后重新导入。");}
+    if(!draft.trim() || draft.includes("\0")) throw new Error("没有找到可读文字，请选择纯文本文件。");
+    return {draft,excluded:[] as string[],blocks:undefined};
+  }
+  if (!/\.docx?$/i.test(file.name)) throw new Error("请选择 .docx 或 .txt 文件。");
+  const result=await importWord(file);
+  return {...result,draft:result.blocks.map(b=>b.text).join("\n")};
+}
 export async function importWord(file:File) {
   if (/\.doc$/i.test(file.name)) throw new Error("旧版 .doc 暂不支持，请在 Word 中另存为 .docx。");
   if (!/\.docx$/i.test(file.name)) throw new Error("请选择 .docx 文件。");
@@ -105,13 +119,19 @@ const escapes:Record<string,string> = {
 export const texEscape = (s:string) => s.replace(/[\u0000-\u001f\u007f]/g," ").replace(/[\\{}$&#%_^~[\]]/g,ch => escapes[ch]);
 
 export function tex(m:Manuscript) {
-  const lines = ["\\documentclass[UTF8]{ctexart}","\\begin{document}"];
-  if (m.title) lines.push(`\\title{${texEscape(m.title)}}\\author{}\\date{}\\maketitle`);
+  const lines = [
+    "\\documentclass[UTF8,fontset=fandol,a4paper]{ctexart}",
+    "\\usepackage[margin=2.6cm]{geometry}",
+    "\\ctexset{section/format=\\raggedright\\large\\bfseries}",
+    "\\setlength{\\emergencystretch}{3em}",
+    "\\begin{document}"
+  ];
+  if (m.title) lines.push(`\\begin{center}\\LARGE\\bfseries ${texEscape(m.title)}\\end{center}`);
   for (const s of m.sections) {
     if (s.title) lines.push(`\\section*{${texEscape(s.title)}}`);
     lines.push(...s.paragraphs.map(texEscape));
   }
-  if (m.references.length) lines.push("\\section*{参考文献}",...m.references.map(texEscape));
+  if (m.references.length) lines.push("\\section*{参考文献}","\\small\\raggedright\\setlength{\\parskip}{0.5em}",...m.references.map(texEscape));
   return [...lines,"\\end{document}"].join("\n\n");
 }
 

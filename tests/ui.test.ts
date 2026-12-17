@@ -13,9 +13,6 @@ import type { Paper } from "../lib/types.ts";
 
 // node --test 不直接加载 TSX，用项目已安装的 Next 编译器在内存中加载组件。
 const hooks = registerHooks({
-  resolve(specifier, context, next) {
-    return next(specifier === "./Dialog" ? "./Dialog.tsx" : specifier,context);
-  },
   load(url,context,next) {
     if (!url.endsWith(".tsx")) return next(url,context);
     const filename = fileURLToPath(url);
@@ -38,7 +35,7 @@ test("已核实的部分支持只能人工确认，反对和来源不明的文�
     type:"article",abstract:"",verified:true,level:"仅摘要",relation:"qualifies",reason:"",quote:"",quotePage:null,hasPdf:false
   };
   const render = (changes:Partial<Paper>) => renderToStaticMarkup(createElement(Finder,{
-    sentence:{id:"s1",text:"论断。"},papers:[{...paper,...changes}],chosen:[],close(){},update(){},choose(){}
+    sentence:{id:"s1",text:"论断。"},papers:[{...paper,...changes}],chosen:[],update(){},choose(){}
   }));
   for (const level of ["仅摘要","全文"] as const) {
     const partial = render({level});
@@ -65,7 +62,8 @@ test("首页显示简短用途说明，编译后隐藏",t => {
   t.mock.method(React,"useState",(initial:unknown) =>
     state(initial && typeof initial === "object" && "draft" in initial ? {...initial,draft,doc,checked:["s1","s2"]} : initial));
   const compiled = renderToStaticMarkup(createElement(Page));
-  assert.match(compiled,/本节 0 处报错/);
+  assert.match(compiled,/未发现新问题/);
+  assert.doesNotMatch(compiled,/<dialog|aria-haspopup="dialog"/);
   assert.ok(!compiled.includes(intro));
 });
 

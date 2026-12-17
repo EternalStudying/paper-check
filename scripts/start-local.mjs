@@ -12,7 +12,8 @@ check.once("error",()=>{
   process.exitCode=1;
 });
 check.listen(port,host,()=>check.close(()=>{
-  const server=spawn(process.execPath,[require.resolve("next/dist/bin/next"),"start","-H",host,"-p",String(port)],{stdio:"inherit"});
+  const server=spawn(process.execPath,[require.resolve("next/dist/bin/next"),"start","-H",host,"-p",String(port)],
+    {stdio:"inherit",env:{...process.env,PUBLIC_AI:"1"}});
   console.log("Open " + url + "  |  Press Ctrl+C to stop.");
   const smoke = process.env.ARGUMENT_SMOKE==="1";
   const timeout = smoke ? setTimeout(()=>{server.kill();process.exitCode=1;},30000) : undefined;

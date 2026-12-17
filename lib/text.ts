@@ -92,7 +92,7 @@ export function buildDoc(blocks: Block[]): Doc {
       open(b.text);
       continue;
     }
-    if (!sections.length) open(title ? "正文" : "");
+    if (!sections.length) open("");
     let offset = 0;
     const para: Paragraph = {
       id: `p${++p}`,

@@ -1,12 +1,18 @@
 import type { CiteCheck, Diagnostic, EvidenceEvent } from "./types.ts";
 
-export async function post(route:string, body:unknown) {
+export async function post(route:string, body:unknown,signal?:AbortSignal) {
   let res;
   try {
-    res = await fetch("/api/"+route,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
-  } catch { throw new Error("无法连接本站，请检查网络后重试。"); }
+    const timeout=AbortSignal.timeout(190000);
+    res = await fetch("/api/"+route,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),
+      signal:signal?AbortSignal.any([signal,timeout]):timeout});
+  } catch(e) {
+    if(signal?.aborted) throw e;
+    throw new Error("未能连接到服务，请重试或使用本地检查。");
+  }
   if (!res.ok) {
     const data = await res.json().catch(() => null);
+    if (res.status===401 && route!=="session" && typeof window!=="undefined") window.dispatchEvent(new Event("paper-auth-expired"));
     throw new Error(data?.error || "请求未完成，请稍后再试。");
   }
   return res;
@@ -36,7 +42,8 @@ export function citeDiagnostics(checks:CiteCheck[]): Diagnostic[] {
     const id = "citation:" + c.sentenceId + ":" + c.marker + ":" + (c.reference || "");
     result.set(id, {id,kind:"citation",sentenceId:c.sentenceId,state:"open",suggestion:"",
       reason:c.marker+" "+c.detail+(c.reference ? " "+c.reference : ""),
-      direction:"请对照原文和文末条目。查不到记录不等于造假。"});
+      direction:c.status==="placeholder" ? "对照文献原文，补上作者、题名、出处和年份。" :
+        c.status==="dangling" ? "请核对引文标记，或在文末补上条目。" : "请对照原文，核对题名、作者和出版年份。"});
   }
   return [...result.values()];
 }

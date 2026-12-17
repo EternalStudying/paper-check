@@ -1,7 +1,7 @@
 import { norm } from "../text.ts";
 import { chineseNames, splitName } from "../gbt.ts";
 import type { Paper } from "../types.ts";
-import { str, object, Notice, type Data } from "./api.ts";
+import { ensureActive, str, object, Notice, type Data } from "./api.ts";
 import { deepBase, post, remote } from "./remote.ts";
 import { siteOf, siteRecord } from "../sites.ts";
 
@@ -31,7 +31,8 @@ const plain = (s: string) => s.replace(/<[^>]*>/g,"").replaceAll("&amp;", "&").t
 function record(row: Data, source: Source): RecordHit | null {
   const oa = source === "OpenAlex";
   const web = source === "DeepSeek";
-  const site = web && siteOf(str(row.url)) ? siteRecord(plain(str(row.title)), str(row.summary)) : null;
+  const summary = str(row.summary) || str(row.snippet);
+  const site = web && siteOf(str(row.url)) ? siteRecord(plain(str(row.title)), summary) : null;
   const title = site?.title ?? plain(first(row.title) || str(row.display_name));
   if (!norm(title)) return null;
   const doi = web ? "" : str(row.DOI || row.doi).replace(/^https?:\/\/(?:dx\.)?doi\.org\//i, "").toLowerCase();
@@ -61,7 +62,7 @@ function record(row: Data, source: Source): RecordHit | null {
   };
   // 网页自带的日期不是出版年份，只认平台写明的刊名、年份和期号。
   if (web) Object.assign(paper, site ?? { year: null });
-  return { paper, pdf, ...(web && { text: plain(str(row.title) + "\n" + str(row.summary)) }) };
+  return { paper, pdf, ...(web && { text: plain(str(row.title) + "\n" + summary) }) };
 }
 
 export async function query(source: Source, term: string, count = 8): Promise<RecordHit[]> {
@@ -99,7 +100,7 @@ export function lookup(report: (message: string) => void) {
   function run(source: Source, term: string, count?: number): Promise<RecordHit[]> {
     const once = () => query(source, term, count);
     const twice = () => once().catch(async e => {
-      if (!(e instanceof Notice) || e.status !== 429) throw e;
+      if (!(e instanceof Notice) || e.status !== 429 || e.retryAfter) throw e;
       await new Promise(done => setTimeout(done, 1200));
       return once();
     });
@@ -112,6 +113,7 @@ export function lookup(report: (message: string) => void) {
     if (blocked.has(source)) return null;
     try { return await run(source, term, count); }
     catch (e) {
+      ensureActive();
       const reason = e instanceof Notice && e.status === 429 ? "暂时繁忙" : "暂时无法连接";
       if (!blocked.has(source)) report(`部分文献来源${reason}，结果可能不全（${source === "DeepSeek" ? "DeepSeek 搜索" : source}）。`);
       blocked.add(source);
@@ -125,6 +127,7 @@ export async function pool<T,R>(items: T[], concurrency: number, run: (item:T) =
   let cursor = 0;
   await Promise.all(Array.from({ length: Math.min(concurrency,items.length) }, async () => {
     while (cursor < items.length) {
+      ensureActive();
       const i = cursor++;
       results[i] = await run(items[i]);
     }

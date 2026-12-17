@@ -1,20 +1,25 @@
-import { bounded, Notice, object, str, type Data } from "./api.ts";
+import { bounded, ensureActive, Notice, object, requestSignal, str, type Data } from "./api.ts";
+import { modelCall } from "./access.ts";
 
 export const agent = "ArgumentCompiler/1.0";
 export const deepBase = () => (process.env.DEEPSEEK_BASE_URL || "https://api.deepseek.com").replace(/\/+$/, "");
 export const post = (body: unknown) => ({
   method: "POST", body: JSON.stringify(body),
-  headers: { "Content-Type": "application/json", Authorization: "Bearer " + process.env.DEEPSEEK_API_KEY }
+  headers: { "Content-Type": "application/json", Authorization: "Bearer " + process.env.DEEPSEEK_API_KEY?.trim() }
 });
 
 export async function remote(url: string | URL, init?: RequestInit, timeout = 12000): Promise<Data> {
+  ensureActive();
+  if (init?.method==="POST") modelCall();
   const response = await fetch(url, {
     ...init, headers: { "User-Agent": agent, ...init?.headers },
-    cache: "no-store", redirect: "error", signal: AbortSignal.timeout(timeout)
+    cache: "no-store", redirect: "error", signal: requestSignal(timeout)
   });
   if (!response.ok) {
     await response.body?.cancel();
     if (response.status === 429) throw new Notice("来源限流，请稍后再试。", 429);
+    if (init?.method==="POST" && response.status>=400 && response.status<500)
+      throw new Notice("模型服务拒绝了请求，请联系站点维护者检查配置。",503);
     throw new Notice("来源暂时不可用，请稍后再试。", 502);
   }
   const data = JSON.parse((await bounded(response, 6 * 1024 * 1024)).toString());
@@ -36,8 +41,10 @@ export async function ask(task: string, prompt: string, input: unknown, valid: (
       const value = JSON.parse(str(Array.isArray(result.choices) && result.choices[0]?.message?.content));
       if (object(value) && valid(value)) return value;
     } catch (e) {
+      ensureActive();
+      if (e instanceof Notice && (e.retryAfter || e.status===503)) throw e;
       if (e instanceof Notice && e.status === 429) throw new Notice("DeepSeek 限流，请稍后再试。", 429);
     }
   }
-  throw new Notice("DeepSeek 未返回可用内容。请稍后重试，或检查服务端密钥和地址。", 502);
+  throw new Notice("AI 检查未能完成，请稍后重试或切换到本地检查。", 502);
 }

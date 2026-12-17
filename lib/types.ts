@@ -54,7 +54,7 @@ export type Paper = {
 };
 
 /** 用户为某个论断选用的一条证据 */
-export type Evidence = { sentenceId: string; paper: Paper; confirmedByUser: boolean; needsReview?: boolean };
+export type Evidence = { sentenceId: string; paper: Paper; confirmedByUser: boolean; needsReview?: boolean; original?:string };
 
 export type CiteCheck = {
   sentenceId: string;

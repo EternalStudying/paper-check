@@ -13,4 +13,4 @@ export const sample = `外卖骑手如何安排自己的时间
 参考文献
 [1] 孙萍. “算法逻辑”下的数字劳动:一项对平台经济下外卖送餐员的研究[J]. 思想战线, 2019.
 [2] van Doorn N. Platform labor: on the gendered and racialized exploitation of low-income service work in the ‘on-demand’ economy[J]. Information, Communication & Society, 2017.
-[3] 虚构作者. 云端秒表与月球外卖站的午间等候研究（虚构）[J]. 不存在的配送学刊, 2022.`;
+[3] 城市午间配送与骑手等候时间（出处待补充）`;

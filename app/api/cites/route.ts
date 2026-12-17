@@ -1,4 +1,5 @@
-import { findMarkers, matchReference, referenceTitle } from "../../../lib/cites.ts";
+import { findMarkers, matchReference, referenceTitle, placeholderReference } from "../../../lib/cites.ts";
+import { LIMITS } from "../../../lib/limits.ts";
 import { endpoint, Notice, scope, str } from "../../../lib/server/api.ts";
 import { lookup, pool } from "../../../lib/server/catalog.ts";
 import { siteOf, siteQuery } from "../../../lib/sites.ts";
@@ -10,12 +11,17 @@ const skipped: Result = { status:"skipped", detail:"没能核对，部分文献�
 
 export const POST = endpoint(async data => {
   const sentences = scope(data);
-  if (!Array.isArray(data.references) || data.references.some(r => !str(r))) throw new Notice("请检查文末参考文献格式。");
+  if (!Array.isArray(data.references) || data.references.length>2000 || data.references.some(r => !str(r))) throw new Notice("请检查文末参考文献格式。");
   const refs = data.references.map(str);
-  const numbers = Array.isArray(data.referenceNumbers) ? data.referenceNumbers.map(Number) : undefined;
+  if (refs.join("\n").length>LIMITS.context) throw new Notice("文末参考文献超过 6 万字。");
+  const numbers = data.referenceNumbers;
+  if (numbers!==undefined && (!Array.isArray(numbers) || numbers.length!==refs.length ||
+      numbers.some(n=>!Number.isInteger(n) || n<1 || n>9999) || new Set(numbers).size!==numbers.length))
+    throw new Notice("参考文献编号应为不重复的正整数，请检查文末条目。");
   const warnings: string[] = [];
   const search = lookup(message => warnings.push(message));
   async function check(ref: string): Promise<Result> {
+    if (placeholderReference(ref)) return {status:"placeholder",detail:"这条引用尚未补全。"};
     const title = referenceTitle(ref);
     if (title.length > 500) return { status:"skipped", detail:"没能核对，条目过长，请检查文献是否分行。" };
     const known = {status:"found",detail:"文献数据库有对应记录。"} as const;

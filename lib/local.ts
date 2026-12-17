@@ -16,7 +16,7 @@ export function inspectLocally(doc:Doc, targets:Sentence[], context:string) {
       for (const i of m.refs) {
         const reference = doc.references[i];
         if (placeholderReference(reference)) {
-          checks.push({sentenceId:id,marker:m.raw,reference,status:"placeholder",detail:"条目带有占位或虚构标记，请换成你读过的真实文献。"});
+          checks.push({sentenceId:id,marker:m.raw,reference,status:"placeholder",detail:"这条引用尚未补全。"});
         }
       }
     }

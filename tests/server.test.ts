@@ -26,7 +26,8 @@ beforeEach(() => {
   calls = [];
   const base = "http://127.0.0.1:4100";
   Object.assign(process.env,{DEEPSEEK_API_KEY:"mock",DEEPSEEK_BASE_URL:base,
-    OPENALEX_BASE_URL:base+"/oa",CROSSREF_BASE_URL:base+"/cr",DAILY_LIMIT:"1000"});
+    OPENALEX_BASE_URL:base+"/oa",CROSSREF_BASE_URL:base+"/cr",DAILY_LIMIT:"1000",
+    PAPER_DATA_DIR:":memory:",TRUST_PROXY:"1",MINUTE_LIMIT:"1000"});
   mock.method(globalThis,"fetch",async (url:URL|string,init:RequestInit) => {
     const u = new URL(url);
     assert.equal(u.origin,base);
@@ -47,7 +48,7 @@ beforeEach(() => {
   });
 });
 const req = (body:unknown,ip="127.0.0.1") => new Request("http://localhost/api/test",{
-  method:"POST",body:JSON.stringify(body),headers:{"x-forwarded-for":ip}
+  method:"POST",body:JSON.stringify(body),headers:{"x-real-ip":ip,"content-type":"application/json"}
 });
 const sentence = {id:"s5",text:"骑手都会选择最近的路线。"};
 const issue = {sentenceId:"s5",kind:"general",reason:"没有覆盖所有人",direction:"缩小范围",suggestion:"部分骑手可能选择最近的路线。"};
@@ -68,7 +69,7 @@ test("四个接口缺密钥返回中文提示，不调用外部服务",async () 
   for (const fn of [compile,cites,evidence,read]) {
     const res = await fn(req({}));
     assert.equal(res.status,503);
-    assert.match((await res.json()).error,/配置 DEEPSEEK_API_KEY/);
+    assert.match((await res.json()).error,/本地检查/);
   }
   assert.equal(calls.length,0);
 });
@@ -88,6 +89,20 @@ test("空白和坏 JSON 各重试一次，连续失败不能当作零报错",asy
   }
   assert.equal((await compile(req({sentences:[sentence]}))).status,502);
   assert.equal(calls.length,6);
+});
+test("所有批注都无法对应原句时不当作校阅通过，合法的空结果除外",async()=>{
+  options.responses=[answer({...issue,sentenceId:"outside"}),answer({kind:"bad"}),answer()];
+  assert.equal((await compile(req({sentences:[sentence]}))).status,502);
+  assert.deepEqual(await (await compile(req({sentences:[sentence]}))).json(),{diagnostics:[]});
+});
+test("不向文献服务发送未填的条目，拒绝重复和无效的编号",async()=>{
+  const body={sentences:[{id:"s1",text:"如前文所述[1]。"}],references:["出处待补充","第二条"]};
+  for(const referenceNumbers of [[1,1],[1,"2"],[1,2,3],[0,2],{},[3.14,2]]) {
+    assert.equal((await cites(req({...body,referenceNumbers}))).status,400);
+  }
+  const res=await cites(req(body));
+  assert.equal((await res.json()).checks[0].status,"placeholder");
+  assert.equal(calls.length,0);
 });
 test("过滤越界、非法种类、同句同类和已有引用的缺证据，只清空不合规的建议句",async () => {
   const cited = {...issue,sentenceId:"s6",suggestion:"部分骑手可能选择最近的路线[1]。"};
@@ -190,7 +205,7 @@ test("示例第一节 → 五种报错 → 选用、撤证、改一句重编译 
   const data = {sentences,context:docText(doc),references:doc.references};
   const diagnostics:Diagnostic[] = (await (await compile(req(data))).json()).diagnostics;
   const {checks} = await (await cites(req(data))).json();
-  assert.deepEqual(checks.map((c:{status:string}) => c.status),["found","not-found"]);
+  assert.deepEqual(checks.map((c:{status:string}) => c.status),["found","placeholder"]);
   assert.equal(citeDiagnostics(checks)[0].reason.startsWith("[3]"),true);
   const all = [...diagnostics,...citeDiagnostics(checks)];
   assert.deepEqual(new Set(all.map(d => d.kind)),new Set(["citation","missing","concept","causal","general"]));

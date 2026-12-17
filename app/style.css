@@ -44,11 +44,12 @@ h1, h2, h3 { font: 500 1em/1.4 var(--serif); text-wrap: balance }
 p { text-wrap: pretty }
 small, .secondary { color: var(--soft); font-size: 13px }
 body { overflow-x: clip }
-body:has(dialog[open]) { overflow: hidden }
+
 main {
   --width: 1120px;
   position: relative;
   isolation: isolate;
+  background: var(--page);
   width: min(var(--width), 90%);
   margin: auto;
   overflow-wrap: anywhere;
@@ -116,9 +117,7 @@ main::before {
 .brand { gap: 10px; font: 700 22px var(--title); letter-spacing: .075em; white-space: nowrap }
 .brand::before { content: ""; width: 41px; height: 41px; background: url(/icon.svg) center/contain no-repeat }
 .mast nav { gap: 26px }
-.mode { padding-inline: 16px; background: #fffefaad; border-radius: 30px; border-color: #d7cdbc; color: var(--ink) }
-.mode svg:first-child { color: var(--accent) }
-.mode svg:last-child { margin-left: 4px; color: var(--soft) }
+
 .intro-block {
   --size: clamp(35px, 5vw, 63px);
   position: relative;
@@ -205,7 +204,7 @@ main::before {
 .draft:focus { outline: none }
 .window:has(.draft:focus), .window[data-dragging=true] { border-color: #c99485; box-shadow: 0 0 0 3px #b6342010, var(--shadow) }
 .window[data-dragging=true]::after {
-  content: "松开以导入 Word 文档";
+  content: "松开以导入文件";
   position: absolute;
   inset: 8px;
   display: grid;
@@ -218,7 +217,7 @@ main::before {
 }
 .toolbar { flex-wrap: wrap; background: #fdfcf9 }
 .home .toolbar { padding: 14px var(--inset) 22px; background: transparent }
-.home .messages { padding-inline: var(--inset) }
+
 .home .compile {
   min-height: 46px;
   min-width: 144px;
@@ -235,23 +234,13 @@ main::before {
 .count { display: flex; flex-wrap: wrap; align-items: center; column-gap: 14px; font-size: 14px; font-variant-numeric: tabular-nums }
 .count span { white-space: nowrap }
 .count span + span { padding-left: 14px; border-left: 1px solid var(--line); line-height: 1.05 }
-.home .range + .count { margin-left: 8px }
-.workspace .count { margin-left: auto }
-.clear { padding-inline: 9px }
-.home .clear { margin-left: auto }
+
 .compile { min-width: 128px; min-height: 44px; font-size: 16px; gap: 14px; padding-inline: 20px }
-.home .count + .compile { margin-left: auto }
+
 .compile:disabled { opacity: 1; color: white; background: #b05f4f; border-color: #b05f4f; box-shadow: none }
 .privacy { display: flex; gap: 7px; justify-content: center; align-items: flex-start; margin-top: 24px; font-size: 13px; color: var(--soft) }
-.privacy svg { margin-top: 3px }
-.messages, .skipped { font-size: 14px; color: var(--soft) }
-.messages { display: flex; align-items: center; flex-wrap: wrap; column-gap: 18px; padding-inline: 26px }
-.messages > * { margin-block: 8px }
-.messages p:empty { display: none }
+
 .review { background: var(--wash); color: var(--accent); border: none }
-.progress { height: 3px; overflow: hidden; background: var(--wash) }
-.progress::after { content: ""; display: block; width: 40%; height: 100%; background: var(--accent); animation: run 1.5s ease-in-out infinite alternate }
-@keyframes run { to { transform: translateX(150%) } }
 
 /* 章首图与例句 */
 .guide { margin-top: 76px }
@@ -267,7 +256,13 @@ main::before {
 }
 .guide > h2::after { transform: rotate(180deg) }
 .kinds { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); margin-top: 30px; border-bottom: 1px solid #dacfbd }
-.kinds button {
+.kinds input { cursor: pointer; position: absolute; opacity: 0; width: 100%; height: 100%; inset: 0; margin: 0 }
+.kinds label:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px }
+.kinds label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
   flex-direction: column;
   position: relative;
   gap: 12px;
@@ -279,7 +274,7 @@ main::before {
   background: transparent;
   color: var(--ink);
 }
-.kinds button::before {
+.kinds label::before {
   content: "";
   display: block;
   width: min(90px, 14vw);
@@ -289,15 +284,21 @@ main::before {
   background-blend-mode: multiply;
   transition: transform .25s ease;
 }
-.kinds button[data-kind=missing] { --chapter: 0% }
-.kinds button[data-kind=causal] { --chapter: 25% }
-.kinds button[data-kind=general] { --chapter: 50% }
-.kinds button[data-kind=concept] { --chapter: 75% }
-.kinds button[data-kind=citation] { --chapter: 100% }
-.kinds button:hover, .kinds [aria-pressed=true] { color: var(--accent) }
-.kinds button:hover::before { transform: translateY(-4px) }
-.kinds button::after { content: ""; position: absolute; inset: auto 18% -1px; height: 2px; background: currentColor; transform: scaleX(0); transition: transform .22s }
-.kinds [aria-pressed=true]::after { transform: scaleX(1) }
+.kinds label[data-kind=missing] { --chapter: 0% }
+.kinds label[data-kind=causal] { --chapter: 25% }
+.kinds label[data-kind=general] { --chapter: 50% }
+.kinds label[data-kind=concept] { --chapter: 75% }
+.kinds label[data-kind=citation] { --chapter: 100% }
+.kinds label:hover, .kinds label:has(:checked) { color: var(--accent) }
+.kinds label:hover::before { transform: translateY(-4px) }
+.kinds label::after { content: ""; position: absolute; inset: auto 18% -1px; height: 2px; background: currentColor; transform: scaleX(0); transition: transform .22s }
+.kinds label:has(:checked)::after { transform: scaleX(1) }
+/* 原生单选控件在脚本加载前即可响应，方向键也可逐项浏览。 */
+.kinds:not(:has([value=missing]:checked)) ~ .example[data-kind=missing],
+.kinds:not(:has([value=causal]:checked)) ~ .example[data-kind=causal],
+.kinds:not(:has([value=general]:checked)) ~ .example[data-kind=general],
+.kinds:not(:has([value=concept]:checked)) ~ .example[data-kind=concept],
+.kinds:not(:has([value=citation]:checked)) ~ .example[data-kind=citation] { display: none }
 .example { display: grid; grid-template-columns: 1fr 1fr; padding: 42px 5% 52px; border-bottom: 1px solid #ded6c8 }
 .example > div:first-child { padding-right: 54px; font: 21px/1.95 "Excerpt", var(--serif) }
 .example > div + div { padding-left: 52px; border-left: 1px solid #ded6c8; color: var(--body); font-size: 15px; line-height: 1.9 }
@@ -338,11 +339,7 @@ footer { padding: 24px 0 34px; border-top: 1px solid var(--line); justify-conten
 
 /* 逐句校阅 */
 .workspace { --width: 1180px; padding-bottom: 46px }
-.workspace .mast nav { gap: 8px }
-.workspace .mast button { white-space: nowrap }
-.workspace .mast .quiet { padding-inline: 10px }
-.workspace .mast .mode { margin-right: 10px }
-.workspace .mast i { font: 500 12px/18px sans-serif; padding: 0 6px; border-radius: 10px; color: var(--accent); background: var(--wash) }
+
 .verdict { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 26px; padding-block: 30px }
 .verdict h1 { font-size: 28px }
 .legend { display: flex; flex-wrap: wrap; gap: 4px 8px }
@@ -390,10 +387,11 @@ button.chip:hover { background: color-mix(in srgb, var(--pen) 13%, transparent);
 .proof article { min-width: 0; padding: 36px 0 30px 54px; font: 18px/2.15 var(--serif) }
 .proof h1 { font-size: 28px; text-align: center; margin-bottom: 28px }
 .proof h2 { font-size: 21px; margin-bottom: 12px }
-article section p { margin-bottom: 16px; text-indent: 2em; white-space: pre-wrap }
-article details { margin-top: 28px; font-size: 15px; line-height: 1.8; color: var(--body) }
-article details p { margin-top: 8px }
-article sup { display: inline-block; margin: 0 4px; padding: 0 6px; border-radius: 4px; text-indent: 0; font: 500 12px/20px -apple-system,"PingFang SC",sans-serif; background: #e5f1ea; color: var(--green); vertical-align: 3px }
+.proof .paragraph > p { margin-bottom: 16px; text-indent: 2em; white-space: pre-wrap }
+.proof .paragraph > .continued { text-indent: 0 }
+.proof article details { margin-top: 28px; font-size: 15px; line-height: 1.8; color: var(--body) }
+.proof article details p { margin-top: 8px }
+.proof article sup { display: inline-block; margin: 0 4px; padding: 0 6px; border-radius: 4px; text-indent: 0; font: 500 12px/20px -apple-system,"PingFang SC",sans-serif; background: #e5f1ea; color: var(--green); vertical-align: 3px }
 [data-sentence] { cursor: pointer; padding-block: 4px; border-radius: 3px; scroll-margin-top: 100px }
 [data-sentence][data-state] { text-decoration: underline solid var(--pen) 2px; text-underline-offset: 6px; text-decoration-skip-ink: none }
 [data-sentence][data-state=edited] { text-decoration-style: dashed }
@@ -444,67 +442,27 @@ article sup { display: inline-block; margin: 0 4px; padding: 0 6px; border-radiu
 .note-title { width: 100%; min-height: 0; padding: 0; border: none; border-radius: 0; background: none; justify-content: space-between; text-align: left; color: var(--ink); font-size: 15px; font-weight: 600 }
 .note-title:hover { background: none; color: var(--accent) }
 .note-title small { display: inline-flex; align-items: center; gap: 4px; font-weight: 400; white-space: nowrap }
-.note-title[aria-expanded=true] svg { transform: rotate(180deg) }
-.note-title + .issue { margin-top: 10px }
 .note-title[aria-expanded=false]::after { content: ""; position: absolute; inset: 0; border-radius: 9px }
 .preview { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden }
 .note p, .sheet p { margin-top: 6px; color: var(--body) }
-.issue + .issue { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line) }
 blockquote { margin: 12px 0; padding: 10px 14px; border-radius: 6px; background: var(--page); font: 16px/1.8 var(--serif); color: var(--ink) }
 blockquote small { display: block; font-family: -apple-system, "PingFang SC", sans-serif }
 :where(.note,.sheet) .actions { gap: 6px; margin-top: 10px }
 .note .actions button { min-height: 34px; padding: 6px 10px; font-size: 14px }
 .editor { width: 100% }
 .editor > button { margin-right: 6px }
-.workspace footer { padding: 14px 26px }
+
 textarea:not(.draft), input[type=search] { display: block; width: 100%; margin: 6px 0 10px; padding: 10px 14px; border: 1px solid #cec9bf; border-radius: 8px; font: 16px/1.7 var(--serif); color: var(--ink); background: white }
 textarea:not(.draft) { min-height: 110px; resize: vertical }
 
-/* 弹窗 */
-dialog {
-  width: min(580px, 92%);
-  max-width: 100%;
-  max-height: 86dvh;
-  padding: 0;
-  border: 0;
-  border-radius: 16px;
-  overscroll-behavior: contain;
-  color: var(--body);
-  background: white;
-  box-shadow: 0 26px 70px #25221333;
-  font-size: 15px;
-}
-dialog[open] { animation: enter .2s ease-out }
-@keyframes enter { from { opacity: .5; transform: translateY(8px) } }
-dialog::backdrop { background: #2a261f61; backdrop-filter: blur(4px) }
-.dialog-body { padding: 0 28px 28px; overflow-wrap: anywhere }
-dialog header { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; padding: 20px 0 14px; background: white; border-bottom: 1px solid var(--line); margin-bottom: 18px }
-dialog h2 { font-size: 24px; color: var(--ink) }
-dialog header button { border-color: transparent; padding: 7px }
-dialog h3 { margin-top: 16px; font-size: 18px; color: var(--ink) }
-dialog p { margin: 12px 0 }
-dialog form label, dialog form small { display: block; margin-block: 10px }
 .claim { font: 17px/1.85 var(--serif); color: var(--ink) }
-.paper, .method { margin-block: 14px; padding: 18px; border: 1px solid var(--line); border-radius: 10px }
+.paper { margin-block: 14px; padding: 18px; border: 1px solid var(--line); border-radius: 10px }
 .paper h3 { margin: 6px 0; line-height: 1.55 }
 .paper .actions { margin-top: 12px }
 .paper-meta { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px }
 .paper-meta :where(strong) { padding: 2px 9px; border-radius: 5px; font-size: 13px; background: var(--page) }
 .paper-meta [data-relation=supports] { color: var(--green); background: #edf5ef }
 .paper-meta [data-relation=opposes] { color: var(--accent); background: var(--wash) }
-
-.method h3 { display: flex; align-items: center; gap: 8px; margin: 0; font: 600 16px/1.5 -apple-system, "PingFang SC", sans-serif }
-.method p { margin: 8px 0 0; font-size: 14px }
-.method[data-active=true] { background: #fdf8f5; border-color: #ddb9b0 }
-.method small { margin-left: auto; font-weight: 500 }
-.method[data-active=true] small { color: var(--accent) }
-.export-summary { display: grid; grid-template-columns: repeat(4,1fr); padding: 14px 0; background: var(--page); border-radius: 8px; text-align: center }
-.export-summary div + div { border-left: 1px solid var(--line) }
-.export-summary dt { font-size: 13px; color: var(--soft) }
-.export-summary dd { margin: 3px 0 0; font: 500 18px var(--serif); color: var(--ink) }
-.export-summary ~ .actions button { flex: auto }
-.external-export { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-top: 22px; padding-top: 18px; gap: 10px; border-top: 1px solid var(--line) }
-.dialog-content > button, .dialog-content > .actions { margin-top: 16px }
 
 @media (max-width: 1100px) {
   .workspace { width: 95% }
@@ -519,19 +477,11 @@ dialog form label, dialog form small { display: block; margin-block: 10px }
   .mast nav { gap: 16px }
   .brand { font-size: 18px; gap: 8px }
   .brand::before { width: 30px; height: 30px }
-  .messages { padding-inline: 18px }
-  .range { flex: 1 1 100% }
-  .range select { max-width: none; flex: 1 }
-  .home .range + .count { margin-left: 0 }
-  .workspace .mast { flex-wrap: wrap; padding-block: 12px; gap: 8px }
-  .workspace .mast nav { display: contents }
-  .workspace .mast .brand { flex: 1 1 calc(100% - 140px) }
-  .workspace .mast button:not(.export) { order: 1; flex: auto; padding-inline: 5px; margin: 0 }
+
   .verdict { padding-block: 20px }
   .verdict h1 { font-size: 23px }
   .workspace .toolbar { position: static; padding: 12px }
-  .workspace .toolbar > button:first-child { order: 1; padding-inline: 10px }
-  .workspace .count, .workspace .compile { order: 1 }
+
   .proof { display: block; padding: 0 }
   .proof > aside, .proof > svg { display: none }
   .proof article { padding: 26px 20px 32px; font-size: 17px; line-height: 2.35 }
@@ -539,36 +489,27 @@ dialog form label, dialog form small { display: block; margin-block: 10px }
   .proof h2 { font-size: 19px }
   [data-sentence] { padding-block: 8px }
   [data-sentence][data-short] { min-width: 44px }
-  dialog { width: 100%; height: fit-content; max-height: 88dvh; margin: auto 0 0; border-radius: 18px 18px 0 0 }
-  dialog button, dialog .file, dialog .actions a { min-height: 44px }
-  .dialog-body { padding: 0 18px max(22px,env(safe-area-inset-bottom)) }
+
 }
 @media (max-width: 600px) {
   .mast nav { gap: 14px }
   .guide-link svg { display: none }
-  .mode { padding-inline: 9px; gap: 5px }
-  .mode svg:last-child { margin: 0 }
-  .messages { padding-inline: 14px; font-size: 13px }
+
   .count { font-size: 13px; column-gap: 6px }
   .count span + span { border-left: none; padding-left: 0 }
   .compile { min-width: 98px; padding-inline: 12px; gap: 9px; font-size: 15px }
   footer { font-size: 12px; gap: 18px }
   footer a { white-space: nowrap; font-size: 13px }
-  .workspace .mast { gap: 6px 2px }
+
   .mast button, .guide-link { min-height: 40px }
   .workspace .mast button, .workspace .toolbar button, .chip { font-size: 13px }
   .workspace .toolbar { gap: 8px }
-  .workspace .toolbar svg { display: none }
-  .workspace .compile { min-width: 0; margin-left: auto }
-  .workspace .count { flex: 1; justify-content: center }
-  .workspace .toolbar button { min-height: 42px }
+
   .legend { gap: 0 9px }
   .chip { padding-inline: 0; min-height: 32px }
   .verdict { gap: 6px; padding-block: 16px }
   .paper { padding: 14px }
   .workspace footer { padding: 14px }
-  .export-summary ~ .actions { display: grid }
-  .external-export button { width: 100% }
 }
 @media (max-width: 455px) {
   .legend { display: grid; grid-template-columns: repeat(3, auto); column-gap: 20px }
@@ -577,8 +518,8 @@ dialog form label, dialog form small { display: block; margin-block: 10px }
 @media (max-width: 380px) {
   main, .workspace { width: calc(100% - 24px) }
   .mast nav { gap: 10px }
-  .guide-link, .mode { font-size: 13px }
-  .mode svg:first-child, .paper-head h2 svg, .clear svg { display: none }
+  .guide-link { font-size: 13px }
+
   .brand { font-size: 16px }
   .workspace .toolbar { padding-inline: 8px; gap: 6px }
 }
@@ -610,7 +551,7 @@ dialog form label, dialog form small { display: block; margin-block: 10px }
   .privacy { margin-top: 20px }
   .guide { margin-top: 58px }
   .guide h2 { font-size: 25px }
-  .kinds button { font-size: 16px; padding-bottom: 18px }
+  .kinds label { font-size: 16px; padding-bottom: 18px }
   .example > div:first-child { font-size: 18px; padding-right: 24px }
   .example > div + div { padding-left: 24px }
 }
@@ -637,13 +578,12 @@ dialog form label, dialog form small { display: block; margin-block: 10px }
   .home .toolbar { padding-block: 12px 15px; gap: 8px }
   .home .compile { min-height: 42px; min-width: 112px; padding-inline: 12px; gap: 8px }
   .privacy { font-size: 12px }
-  .privacy .saved::before { content: ""; display: block }
   .guide { margin-top: 44px }
   .guide > h2 { gap: 12px }
   .guide h2 { font-size: 22px; letter-spacing: .025em }
   .kinds { margin-top: 18px }
-  .kinds button { gap: 6px; font-size: 14px; letter-spacing: 0; padding: 4px 0 12px }
-  .kinds button::after { inset-inline: 8% }
+  .kinds label { gap: 6px; font-size: 14px; letter-spacing: 0; padding: 4px 0 12px }
+  .kinds label::after { inset-inline: 8% }
   .example, .facts { display: block }
   .example { padding: 22px 4px 26px }
   .example > div:first-child { padding: 0 }
@@ -659,7 +599,7 @@ dialog form label, dialog form small { display: block; margin-block: 10px }
   .paper-head { gap: 3px }
   .paper-head .file { padding-inline: 5px }
   .paper-head h2 { font-size: 15px; padding-left: 18px }
-  .kinds button { font-size: 13px }
+  .kinds label { font-size: 13px }
 }
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { animation: none !important; transition: none !important }
