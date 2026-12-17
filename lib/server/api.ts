@@ -71,10 +71,10 @@ export async function bounded(source: Request | Response, max: number) {
   return Buffer.concat(chunks);
 }
 
-export function endpoint(fn: (data: Data) => Promise<object>, maxBytes = 512 * 1024) {
+export function endpoint(fn: (data: Data) => Promise<object>, maxBytes = 512 * 1024, needsModel = true) {
   return async (request: Request) => {
     try {
-      if (!process.env.DEEPSEEK_API_KEY?.trim()) throw new Notice("服务端还没配置 DEEPSEEK_API_KEY。请联系维护者配置后重启，或按 README 启动本地模拟服务。", 503);
+      if (needsModel && !process.env.DEEPSEEK_API_KEY?.trim()) throw new Notice("服务端还没配置 DEEPSEEK_API_KEY。请联系维护者配置后重启，或按 README 启动本地模拟服务。", 503);
       quota(request);
       const bytes = await bounded(request, maxBytes);
       let data;

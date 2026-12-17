@@ -48,7 +48,9 @@ export function manuscript(doc:Doc,evidence:Evidence[]) {
   const numeric = markers.some(m => /^[[【［]/.test(m.raw)) || !markers.length;
   const numbers = doc.referenceNumbers || doc.references.map((_,i) => i+1);
   const references = doc.references.map((r,i) => (numeric ? `[${numbers[i]}] ` : "")+r);
-  const start = numbers.reduce((a,b) => Math.max(a,b),0);
+  // 不能把悬空的 [3] 意外绑定到新增的第 3 篇文献。
+  const reserved = markers.flatMap(m => /^[[【［]/.test(m.raw) ? (m.raw.match(/\d+/g) ?? []).map(Number) : []);
+  const start = [...numbers,...reserved].reduce((a,b) => Math.max(a,b),0);
   const additions = new Map<string,number>();
   const labels = new Map<string,string[]>();
   function label(p:Paper) {

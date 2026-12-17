@@ -13,13 +13,15 @@ supports 要求研究对象和所说的关系都与论断一致，能直接写�
 export function judge(data: Data, source: string | string[]): Judgment {
   const full = Array.isArray(source);
   const quote = str(data.quote);
-  const holds = (text = "") => norm(text).includes(norm(quote));
+  // 保留小数点、正负号、百分号等有实质含义的符号。
+  const compact = (s:string) => s.normalize("NFKC").replace(/\s+/g,"").replace(/[。.!?！？]+$/,"");
+  const holds = (text = "") => compact(text).includes(compact(quote));
   // 模型常把页码数错。原句逐字在哪一页，就以哪一页为准。
   const claimed = Number(data.quotePage);
   const page = full ? (holds(source[claimed-1]) ? claimed : source.findIndex(holds) + 1) : 0;
   const original = full ? source[page-1] ?? "" : source;
   const relation = relations.find(r => r === data.relation);
-  const valid = relation && relation !== "unclear" && norm(quote).length >= 4 && norm(original).includes(norm(quote));
+  const valid = relation && relation !== "unclear" && norm(quote).length >= 4 && holds(original);
   return {
     level: full ? "全文" : "仅摘要",
     relation: valid ? relation : "unclear",

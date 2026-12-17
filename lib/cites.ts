@@ -2,6 +2,8 @@ import type { Paper } from "./types.ts";
 import { norm } from "./text.ts";
 import { splitName } from "./gbt.ts";
 
+export const placeholderReference = (ref:string) => /（虚构）|\(虚构\)|虚构作者|不存在的|待补充|待核实|待填写/.test(ref);
+
 export type Marker = { raw: string; refs: number[]; dangling: boolean };
 
 /** 找出一句话里的引用标记，并对应到文末条目（下标从 0 开始） */
@@ -84,7 +86,10 @@ export function matchReference(ref: string, found: Known[]): { status: "found" |
 /** 新选用的证据若已在文末，撤证和导出都复用原条目。 */
 export function existingReference(refs:string[], paper:Paper) {
   return refs.findIndex(r => {
-    if (paper.doi && r.toLowerCase().includes(paper.doi.toLowerCase())) return true;
+    if (paper.doi) {
+      const tail = r.toLowerCase().split(paper.doi.toLowerCase())[1];
+      if (tail !== undefined && /^(?:$|\s|[。；,，;]|\.(?:$|\s))/.test(tail)) return true;
+    }
     return norm(referenceTitle(r)) === norm(paper.title) && matchReference(r,[paper])?.status === "found";
   });
 }

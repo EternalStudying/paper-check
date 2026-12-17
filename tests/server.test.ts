@@ -387,3 +387,8 @@ test("建议句明显变短时清空，避免接受后丢内容",async () => {
   assert.equal(diagnostics.length,1);
   assert.equal(diagnostics[0].suggestion,"");
 });
+test("建议句遗漏原文数字时保留报错但不允许直接替换",async()=>{
+  options.responses=[answer({...issue,suggestion:"样本中的受访者均选择最近的路线。"})];
+  const result=await compile(req({sentences:[{...sentence,text:"15名受访者均选择最近的路线。"}]}));
+  assert.equal((await result.json()).diagnostics[0].suggestion,"");
+});

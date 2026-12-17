@@ -1,14 +1,14 @@
 :root{
-  --red:#c32519; --green:#13734b; --ink:#191a1b; --muted:#62676b; --hair:#d6d8da;
+  --red:#b23324; --green:#13734b; --ink:#24251f; --muted:#64655f; --hair:#dad8ce;
   --song:"Songti SC","STSong","Noto Serif SC","SimSun",serif;
   --kai:"Kaiti SC","STKaiti","KaiTi","FangSong",var(--song);
   font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;
-  color:var(--ink);background:#fff;line-height:1.65;
+  color:var(--ink);background:#f7f6f0;line-height:1.65;
 }
 *{box-sizing:border-box}
 body,h1,h2,h3,p,blockquote{margin:0}
 body:has(dialog[open]){overflow:hidden}
-main{width:min(1180px,92%);margin:auto;overflow-wrap:anywhere}
+main{width:min(1200px,92%);margin:auto;overflow-wrap:anywhere}
 button,select,textarea,input{font:inherit;color:inherit;background:white;border:0;border-radius:0}
 button,.file,select,.actions a,summary{font-size:14px;min-height:44px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:6px 12px}
 button,.file,select,.actions a{border:1px solid var(--hair);border-radius:4px;text-decoration:none;color:var(--ink)}
@@ -20,13 +20,43 @@ button:disabled,.file:has(input:disabled){opacity:.5;cursor:default}
 small,.secondary,footer{font-size:13px;color:var(--muted)}
 .mast,.mast nav,.brand,.toolbar,.actions,.folio,.range,.summary,dialog header{display:flex;align-items:center}
 .mast,.toolbar,.folio,dialog header{justify-content:space-between}
-.mast{border-bottom:1.5px solid var(--ink);padding:17px 0}
+.mast{border-bottom:1px solid var(--ink);padding:14px 0}
 .brand{font:700 24px var(--song);letter-spacing:2px;gap:11px}
 .brand svg{width:34px}
 nav button,dialog header button{border-color:transparent}
 .toolbar,.actions,.summary{flex-wrap:wrap;gap:10px}
 .toolbar{padding:16px 0}
-.intro{margin-top:16px;font-size:15px;color:var(--muted)}
+.intro{padding:32px 0 20px}
+.intro h1{font:700 clamp(28px,3vw,42px)/1.4 var(--song);letter-spacing:1px}
+.intro h1 span{color:var(--red)}
+.intro p{margin-top:8px;color:var(--muted);font-size:15px}
+.mast nav{gap:4px;flex-wrap:wrap}
+nav button{background:transparent}
+.mode{gap:8px;font-size:13px}
+.mode:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--green)}
+.review{color:#884413;border-color:#cfb99b;background:#fff6e6;margin-bottom:10px}
+.kinds{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.kinds span{padding:2px 7px;background:#eceae1;color:#53534c;font-size:13px}
+.guide h2 span{font:italic 17px Georgia,serif;color:var(--red);margin-right:6px}
+.guide h2:not(:first-child){border-top:1px solid var(--hair);padding-top:17px}
+.guide h2:first-child{margin-bottom:15px}
+.guide h2{margin-bottom:8px}
+form label,form small{display:block;margin:10px 0}
+form input,form textarea{display:block;width:100%;padding:10px;margin:6px 0 12px;border:1px solid var(--hair);border-radius:4px;font-size:15px}
+form textarea{min-height:82px;resize:vertical}
+dialog h3{margin-top:16px}
+.paper small{font-size:14px}
+.summary{background:#fff;border-bottom:1px solid var(--hair);padding-inline:20px}
+.status{color:var(--muted)}
+.proof{background:white;border:1px solid var(--hair);padding-bottom:36px}
+.proof .note p{font-size:16px}
+@media(min-width:801px){
+  .start{grid-template-columns:minmax(0,1fr) 28%;gap:4%;padding:0 1% 0 0;border:0}
+  .start .page{padding:28px 5% 24px;border:1px solid var(--hair);background:#fff;box-shadow:0 4px 12px #26220f06}
+  .start .guide{padding-top:18px;font-size:14px}
+  .guide .ink{margin-bottom:20px}
+  .page .folio{padding-bottom:13px;border-bottom:1px solid var(--hair)}
+}
 .range{gap:10px;min-width:0;font-size:14px;max-width:100%;white-space:nowrap}
 select{min-width:0;max-width:310px;text-overflow:ellipsis}
 .run{margin-left:auto;gap:16px}
@@ -40,11 +70,11 @@ select{min-width:0;max-width:310px;text-overflow:ellipsis}
 .page{padding:26px 0 12px}
 .folio{font-size:14px;letter-spacing:2px;color:var(--muted);margin-bottom:12px}
 .folio small{letter-spacing:0}
-.page textarea{display:block;resize:vertical;width:100%;padding:0 2px;min-height:max(440px,56vh);font:19px/42px var(--song);
+.page textarea{display:block;resize:vertical;width:100%;padding:0 2px;min-height:max(390px,50vh);font:19px/42px var(--song);
   background:repeating-linear-gradient(transparent 0 41px,#ebedef 41px 42px)}
 .page textarea::placeholder{color:#76797b}
 .guide{padding-top:28px;font-size:15px;color:var(--muted)}
-.guide h2{font-size:16px;color:var(--ink);font-weight:600;margin-bottom:28px}
+.guide h2{font-size:16px;color:var(--ink);font-weight:600;margin-bottom:10px}
 .guide .example{font:18px/2 var(--song);color:var(--ink)}
 .guide em{font-style:normal;text-decoration:underline wavy var(--red) 1px;text-underline-offset:6px}
 .guide svg{display:block;width:min(260px,100%);color:var(--red);margin:4px 0}
@@ -109,14 +139,24 @@ dialog p{margin:14px 0}
 @media(prefers-reduced-motion:reduce){.progress:after{animation:none;width:100%}}
 @media(max-width:800px){
   main{width:calc(100% - 34px)}
+  .intro{padding:20px 0 8px}
+  .intro h1{font-size:clamp(21px,6vw,28px)}
+  .intro p{font-size:14px}
+  .mast nav{gap:0}
+  .mast:has(nav button:nth-child(4)) nav{width:100%;justify-content:space-between}
+  .start .page,.proof{padding:14px;background:#fff;border:1px solid var(--hair)}
+  .run{gap:10px}
+  .summary{padding:8px 10px}
   .brand{font-size:19px;letter-spacing:0;gap:5px}
   .brand svg{width:24px}
   .mast{padding:8px 0;flex-wrap:wrap}
   .mast button{padding:5px;font-size:13px;min-width:44px}
-  .toolbar{gap:12px}
+  .toolbar{gap:10px}
+  .toolbar .actions{gap:6px}
+  .toolbar .run .primary{min-width:90px;padding-inline:14px}
   .range{width:100%}
   select{flex:1;max-width:none;width:0}
-  .start,.proof{display:block;padding:0}
+  .start,.proof{display:block}.start{padding:0;border:0}
   .page{padding:16px 0 0}
   .page textarea{min-height:40dvh;font-size:18px}
   .guide{border-top:1px solid var(--hair);margin-top:22px;padding-top:20px}
@@ -133,4 +173,12 @@ dialog p{margin:14px 0}
   .dialog-body{padding:0 18px max(22px,env(safe-area-inset-bottom))}
   .dialog-content{padding-bottom:12px}
   .sheet h3{color:var(--tone);margin-bottom:12px}
+}
+@media(min-width:801px){
+  main>.summary{padding-inline:24px}
+  main>.start{grid-template-columns:minmax(0,1fr) 30%;gap:5%;padding-inline:0;border:0}
+}
+@media(max-width:800px){
+  .mast:has(nav button:nth-child(4)) nav{justify-content:flex-start;gap:0 3px}
+  .mast nav button{font-size:12px}
 }
