@@ -66,7 +66,15 @@ test("断开证据流时取消正在等待的外部请求",async t=>{
   await reader.cancel();
   assert.equal(signal?.aborted,true);
 });
-afterEach(()=>{rmSync(dir,{recursive:true,force:true})});
+afterEach(()=>{
+  // Windows 不能移除仍被 SQLite 占用的测试目录。只关闭当前用例的连接。
+  const runtime=globalThis as typeof globalThis & {paperLedger?:{dir:string;db:{close():void}}};
+  if(runtime.paperLedger?.dir===dir){
+    runtime.paperLedger.db.close();
+    delete runtime.paperLedger;
+  }
+  rmSync(dir,{recursive:true,force:true});
+});
 async function enter(value=code) {
   const result=await session(request({code:value}));
   assert.equal(result.status,204);
