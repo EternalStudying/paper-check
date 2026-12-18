@@ -2,11 +2,10 @@
 :root {
   --button-edge: #50341230;
   --button-tint: #f2ede3;
-  --button-face: linear-gradient(#fffefa, #fdfbf6);
-  --button-shadow: inset 0 1px #fff, 0 1px 1px #4228070d, 0 2px 5px -2px #42280716;
-  --seal: linear-gradient(180deg,#c94227,#b6311d 84%,#b12c19);
-  --seal-shadow: inset 0 1px #ffffff40, inset 0 -1px #79180529,
-    0 1px 2px #66190624, 0 4px 9px -4px #78200b45;
+  --button-face: #fff;
+  --button-shadow: 0 1px 2px #3525110a;
+  --seal: var(--accent);
+  --seal-shadow: 0 2px 5px #90261215;
   --settle: cubic-bezier(.2,.75,.25,1);
 }
 button, .file, .library-link, .guide-link, .actions a, [role=menuitem], .picker-item {
@@ -36,8 +35,8 @@ button, .file, .library-link, .guide-link, .actions a, [role=menuitem], .picker-
 .library-link { padding: 7px 16px; border-radius: 30px; gap: 9px }
 .home .library-link { padding-inline: 18px }
 .home .library-link, .export > button {
-  background: linear-gradient(#433e36,#2d2923); color: #fffcf6; border: 1px solid #2d2922;
-  box-shadow: inset 0 1px #ffffff2e, 0 2px 5px #3229161f;
+  background: var(--ink); color: #fff; border: 1px solid var(--ink);
+  box-shadow: var(--button-shadow);
 }
 .home .library-link:is(:hover,:focus-visible) { color: #fff; filter: brightness(1.18) }
 .home .library-link svg { color: #fff5e5; fill: #ffffff0e }
@@ -202,7 +201,7 @@ button, .file, .library-link, .guide-link, .actions a, [role=menuitem], .picker-
 
 .proof article summary, .skipped summary {
   display: inline-flex; align-items: center; gap: 7px; list-style: none;
-  min-height: 36px; font: 500 14px/1.6 -apple-system,"PingFang SC",sans-serif;
+  min-height: 36px; font: 500 14px/1.6 var(--sans);
 }
 .proof article summary::-webkit-details-marker, .skipped summary::-webkit-details-marker { display: none }
 .proof article summary:hover, .skipped summary:hover { color: var(--accent) }
@@ -323,7 +322,7 @@ details[open] > summary [data-icon=down] { transform: rotate(180deg) }
 .search-modes button { font-size: 14px; padding-inline: 13px; min-height: 34px }
 .search-row { display: flex; align-items: stretch; gap: 10px; margin-top: 18px }
 .search-row input[type=search] {
-  font: 400 16px/1.6 -apple-system,"PingFang SC",sans-serif; background: #fff;
+  font: 400 16px/1.6 var(--sans); background: #fff;
   border: 1px solid var(--button-edge); padding: 10px 14px; min-width: 0; margin: 0;
   box-shadow: inset 0 1px 3px #46351e08;
 }
@@ -352,7 +351,7 @@ details[open] > summary [data-icon=down] { transform: rotate(180deg) }
 }
 .publication-controls input[type=search], .year-bounds input, .picker-filter {
   display: flex; min-width: 0; width: 100%; margin: 5px 0 0; gap: 5px; border: 1px solid var(--button-edge);
-  padding: 7px 11px; height: 41px; font: 450 14px/1.5 -apple-system,"PingFang SC",sans-serif;
+  padding: 7px 11px; height: 41px; font: 450 14px/1.5 var(--sans);
   border-radius: 10px; color: var(--body);
 }
 .publication-controls input::placeholder, .search-row input::placeholder, .year-bounds input::placeholder { color: #797063 }

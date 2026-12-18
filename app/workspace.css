@@ -7,7 +7,7 @@ main > .mast { position: relative; z-index: 5 }
 .mast nav > a { min-height: 40px; white-space: nowrap }
 .mast nav > a:hover, .mast nav [aria-current], .site-end button:hover, .action-link:hover { color: var(--accent) }
 .site-end { margin-top: auto; gap: 15px; padding: 20px 0 24px; border-color: #73563521 }
-.site-end > span { white-space: nowrap; letter-spacing: .08em; font: 500 14px var(--title) }
+.site-end > span { white-space: nowrap; font: 500 14px var(--sans) }
 .site-end nav { display: flex; align-items: center; flex-wrap: wrap; gap: 14px 24px; justify-content: flex-end }
 .site-end a, .site-end .text-button { font-size: 13px; min-height: 32px; color: var(--soft); margin: 0 }
 .home .privacy { padding-bottom: clamp(42px,6vh,80px) }
@@ -70,7 +70,7 @@ main > .mast { position: relative; z-index: 5 }
   font-size: 15px; color: var(--soft); white-space: nowrap;
 }
 .inline-tabs button:hover, .inline-tabs [aria-current=page], .inline-tabs [aria-pressed=true] { color: var(--accent) }
-.inline-tabs i { font: 500 12px/19px sans-serif; padding: 0 6px; background: #eeeae4; border-radius: 8px }
+.inline-tabs i { font: 500 12px/19px var(--sans); padding: 0 6px; background: #eeeae4; border-radius: 8px }
 .inline-tabs i.pending, .stamp { color: var(--accent); background: var(--wash) }
 .stamp { display: inline-flex; font-size: 12px; padding: 2px 8px; border-radius: 5px; align-items: center; gap: 4px; white-space: nowrap }
 .work-status { gap: 4px }
@@ -99,7 +99,7 @@ main > .mast { position: relative; z-index: 5 }
 .note { box-shadow: 0 2px 8px #37250b08 }
 .note:not(:has([aria-expanded=true])):hover { box-shadow: 0 5px 15px #37250b0e; border-color: var(--pen) }
 .issue .actions:empty { display: none }
-.sheet { margin: 12px 0 25px; padding: 15px; border-left: 3px solid var(--pen); border-radius: 3px 9px 9px 3px; font: 15px/1.7 -apple-system,"PingFang SC",sans-serif; background: #fbf8f3; scroll-margin: 24px }
+.sheet { margin: 12px 0 25px; padding: 15px; border-left: 3px solid var(--pen); border-radius: 3px 9px 9px 3px; font: 15px/1.7 var(--sans); background: #fbf8f3; scroll-margin: 24px }
 .sheet .quiet { padding: 0; min-width: 34px; min-height: 34px }
 .sheet .actions button { min-height: 42px }
 .sheet:focus { outline: none }
@@ -108,8 +108,8 @@ main > .mast { position: relative; z-index: 5 }
 .edit-paper { margin-top: 26px; padding: 24px clamp(22px,3vw,50px); background: #fffefa }
 .edit-paper h2 { font-size: 22px }
 .edit-paper textarea:not(.draft) {
-  height: clamp(300px,56svh,860px); margin: 20px 0; padding: 0; border: 0; border-radius: 0; font: 17px/38px var(--serif);
-  background: repeating-linear-gradient(transparent 0 37px,#eae5dc 37px 38px) local;
+  height: clamp(300px,56svh,860px); margin: 20px 0; padding: 0; border: 0; border-radius: 0; font: 16px/34px var(--sans);
+  background: repeating-linear-gradient(transparent 0 33px,#eeedea 33px 34px) local;
 }
 .edit-paper .edit-actions { justify-content: flex-end }
 .edit-paper textarea:focus-visible { outline: 1px solid #e5d8c5; outline-offset: 6px }
@@ -119,14 +119,14 @@ main > .mast { position: relative; z-index: 5 }
 .records header > button { margin-left: auto }
 .references { margin-top: 22px; border-top: 1px solid #dfd7ca }
 .references details { border-bottom: 1px solid #dfd7ca; padding: 4px 0 }
-.references summary { display: flex; align-items: baseline; gap: 15px; padding: 17px 4px; font: 500 17px/1.7 var(--serif) }
+.references summary { display: flex; align-items: baseline; gap: 15px; padding: 17px 4px; font: 500 17px/1.7 var(--sans) }
 .references summary::-webkit-details-marker { display: none }
 .references summary:hover { color: var(--accent) }
 .references summary > svg { margin-left: auto; color: var(--soft); align-self: center }
 .references [open] summary > svg { transform: rotate(180deg) }
-.references small { display: flex; align-items: center; margin-top: 7px; gap: 16px; font: 400 13px/1.6 -apple-system,"PingFang SC",sans-serif }
+.references small { display: flex; align-items: center; margin-top: 7px; gap: 16px; font: 400 13px/1.6 var(--sans) }
 .references .reference-number { flex-shrink: 0; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--accent) }
-.references .source-sentence, .references .secondary { margin: 0 0 14px; font: 400 15px/1.8 -apple-system,"PingFang SC",sans-serif; padding: 13px 18px; border: 1px solid var(--line); background: #fffefa; border-radius: 8px }
+.references .source-sentence, .references .secondary { margin: 0 0 14px; font: 400 15px/1.8 var(--sans); padding: 13px 18px; border: 1px solid var(--line); background: #fffefa; border-radius: 8px }
 .references .source-sentence:hover { border-color: #c99783 }
 @media (max-width: 610px) {
   .references summary { font-size: 16px; gap: 10px }
@@ -144,11 +144,11 @@ main > .mast { position: relative; z-index: 5 }
 .relink { display: grid; gap: 6px; font-size: 14px }
 .source-sentence, .impact {
   display: flex; align-items: center; width: 100%; text-align: left; justify-content: space-between;
-  font: 500 18px/1.65 var(--serif); margin-top: 10px; border: none; padding: 4px 0; background: transparent;
+  font: 500 18px/1.65 var(--sans); margin-top: 10px; border: none; padding: 4px 0; background: transparent;
 }
 .source-sentence:hover, .impact:hover { color: var(--accent); background: transparent }
 .impact { font-weight: 400; font-size: 16px; padding: 15px 0 5px; justify-content: flex-start; gap: 16px; border-top: 1px solid var(--line); border-radius: 0 }
-.impact span { min-width: 74px; text-align: center; font: 13px/1.6 -apple-system,"PingFang SC",sans-serif; background: #f6f2eb; border-radius: 5px; padding: 4px }
+.impact span { min-width: 74px; text-align: center; font: 13px/1.6 var(--sans); background: #f6f2eb; border-radius: 5px; padding: 4px }
 .impact svg { margin-left: auto }
 .paper[data-withdrawn=true] { border-color: #d6a490 }
 .paper-meta button[aria-pressed=true] { color: var(--accent) }
@@ -227,14 +227,14 @@ main > .mast { position: relative; z-index: 5 }
   .shelf-tools .actions small { display: none }
   .shelf-tools > label { max-width: 57% }
 }
-.shelf-tools input[type=search] { padding: 8px 8px 8px 39px; min-width: 0; margin: 0; background: #fffdf8; font: 15px/1.6 -apple-system,"PingFang SC",sans-serif }
+.shelf-tools input[type=search] { padding: 8px 8px 8px 39px; min-width: 0; margin: 0; background: #fffdf8; font: 15px/1.6 var(--sans) }
 .works { margin: 0; padding: 0; list-style: none }
 .works li { display: flex; align-items: center; gap: 18px; padding: 20px 8px; border-bottom: 1px solid #dad3c7 }
 .works li:first-child { border-top: 1px solid #dad3c7 }
 .page-seal { width: 42px; height: 52px; color: #ab3927; display: grid; place-items: center; border: 1px solid #e4d7c5; flex: none; background: #fffdf6; box-shadow: 2px 2px 0 #e6dfd2; border-radius: 2px 6px 6px 2px }
 .work-link { padding: 0; display: grid; justify-content: stretch; gap: 6px; text-align: left; border: 0; background: transparent; flex: 1; min-width: 0 }
 .work-link:hover { color: var(--accent); background: transparent }
-.work-link strong { font: 500 19px/1.5 var(--serif); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.work-link strong { font: 500 19px/1.5 var(--sans); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .work-link small { display: flex; align-items: center; font-size: 13px; flex-wrap: wrap; gap: 5px 14px; font-weight: 400 }
 .work-link time { font-variant-numeric: tabular-nums }
 .delete-check { display: flex; align-items: center; gap: 10px; font-size: 14px }
@@ -360,7 +360,7 @@ main > .mast { position: relative; z-index: 5 }
 .note-nav .fold-note { margin-left: 3px }
 .note .actions .ignore, .sheet .actions .ignore { margin-left: auto; color: var(--soft); padding-inline: 3px; font-size: 13px }
 .note .actions .ignore:hover, .sheet .actions .ignore:hover { color: var(--accent) }
-.issue .text-button { margin: 6px 0 0; display: flex; font: 500 14px/1.7 -apple-system,"PingFang SC",sans-serif }
+.issue .text-button { margin: 6px 0 0; display: flex; font: 500 14px/1.7 var(--sans) }
 .edit-paper h2 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
 .edit-paper small { white-space: nowrap }
 @media (max-width: 800px) {
@@ -386,7 +386,6 @@ main > .mast { position: relative; z-index: 5 }
   .home { width: 91% }
   .home .intro-block { --size: 45px; text-align: center; align-items: center; padding: 28px 0 23px }
   .intro-block h1 { padding-left: .45em }
-  .intro-block h1 span { margin-left: 0 }
   .home .intro { font-size: 16px; margin-top: 12px; max-width: 100% }
   .intro-block::after { position: static; width: min(78%,530px); aspect-ratio: 2.25; margin-top: 10px }
   .home .draft { height: calc(5 * var(--rule)) }

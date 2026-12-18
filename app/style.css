@@ -1,46 +1,25 @@
-/* 宋体刊头、手写题字的本地字形子集，许可随字体存放。 */
-@font-face {
-  font-family: "Masthead";
-  src: url(/fonts/titles.woff) format("woff");
-  font-weight: 700;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Ma Shan Zheng";
-  src: url(/fonts/brush.woff) format("woff");
-  font-display: swap;
-}
-/* 首次打开只取首页的固定用字。用户原稿和后续新增的文字仍可使用完整宋体。 */
-@font-face {
-  font-family: "Excerpt";
-  src: url(/fonts/examples.woff) format("woff");
-  font-display: swap;
-}
-@font-face {
-  font-family: "Excerpt";
-  src: url(/fonts/kinds.woff) format("woff");
-  font-weight: 500;
-  font-display: swap;
-}
 :root {
-  --ink: #25211c;
-  --body: #514b43;
-  --soft: #6e665c;
+  --ink: #242422;
+  --body: #484846;
+  --soft: #65645f;
   --line: #e5dfd5;
-  --page: #faf8f2;
+  --page: #faf9f6;
   --accent: #b63420;
   --wash: #faeee7;
   --green: #34735c;
-  --serif: "Noto Serif SC", "Songti SC", SimSun, serif;
-  --title: "Masthead", var(--serif);
-  --shadow: 0 24px 50px -21px #4a301323, 0 4px 7px -4px #33231010;
+  /* 界面与原稿共用本机字体，不影响论文导出。 */
+  --sans: "OpenAI Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI",
+    "PingFang SC", "Noto Sans SC", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
+  --shadow: 0 12px 36px -16px #33291722, 0 2px 5px #33291705;
   color: var(--ink);
   background: var(--page);
-  font: 16px/1.65 -apple-system, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  font: 16px/1.65 var(--sans);
+  -webkit-font-smoothing: antialiased;
 }
 * { box-sizing: border-box }
+input, textarea, select { font-family: inherit }
 body, h1, h2, h3, p, blockquote { margin: 0 }
-h1, h2, h3 { font: 500 1em/1.4 var(--serif); text-wrap: balance }
+h1, h2, h3 { font: 600 1em/1.4 var(--sans); text-wrap: balance }
 p { text-wrap: pretty }
 small, .secondary { color: var(--soft); font-size: 13px }
 body { overflow-x: clip }
@@ -102,17 +81,18 @@ main::before {
   height: clamp(530px, 43vw, 840px);
   background: url(/art/mist.webp) center top / 100% 100% no-repeat;
   mask-image: linear-gradient(#000 68%, transparent);
+  opacity: .68;
   pointer-events: none;
 }
-.workspace::before { height: 480px; opacity: .5 }
+.workspace::before { height: 480px; opacity: .26 }
 .mast, .mast nav, .brand, .toolbar, .paper-head, footer { display: flex; align-items: center }
 .mast { min-height: 84px; justify-content: space-between; border-bottom: 1px solid #73563521; gap: 12px }
-.brand { gap: 10px; font: 700 22px var(--title); letter-spacing: .075em; white-space: nowrap }
+.brand { gap: 10px; font: 650 21px/1.4 var(--sans); letter-spacing: .01em; white-space: nowrap }
 .brand::before { content: ""; width: 41px; height: 41px; background: url(/icon.svg) center/contain no-repeat }
 .mast nav { gap: 26px }
 
 .intro-block {
-  --size: clamp(35px, 5vw, 63px);
+  --size: clamp(35px, 4.7vw, 60px);
   position: relative;
   display: flex;
   flex-direction: column;
@@ -131,15 +111,14 @@ main::before {
   pointer-events: none;
   animation: ink .8s ease-out both;
 }
-.intro-block h1 { font: 700 var(--size)/1.45 var(--title); letter-spacing: .055em; white-space: nowrap }
+.intro-block h1 { font: 650 var(--size)/1.27 var(--sans); letter-spacing: -.025em; white-space: nowrap }
 .intro-block h1 span {
   position: relative;
   display: block;
   width: fit-content;
-  margin: .03em 0 0 -.05em;
+  margin: .08em 0 0;
   color: var(--accent);
-  font: 400 1.18em/1.2 "Ma Shan Zheng", var(--serif);
-  letter-spacing: .015em;
+  font-weight: 700;
   animation: write .75s .06s cubic-bezier(.25,.6,.4,1) both;
 }
 @keyframes ink { from { opacity: 0 } }
@@ -147,19 +126,18 @@ main::before {
   from { clip-path: polygon(-6% -10%,-6% -10%,-6% 110%,-6% 110%) }
   to { clip-path: polygon(-6% -10%,120% -10%,105% 110%,-6% 110%) }
 }
-.intro { margin-top: 21px; font-size: clamp(15px,1.3vw,17px); color: var(--body); max-width: 41%; text-wrap: balance }
+.intro { margin-top: 22px; font-size: clamp(15px,1.3vw,17px); color: var(--body); max-width: 41%; text-wrap: balance }
 
 /* 原稿 */
-.window { background: #fff; border: 1px solid #e1d9cc; border-radius: 13px; box-shadow: var(--shadow) }
+.window { background: #fff; border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow) }
 .home .window {
   --inset: 32px;
   position: relative;
-  background: #fffefa;
-  box-shadow: var(--shadow), 0 7px 0 -1px #fffdf9, 0 7px 0 #e2d9cb;
+  border-radius: 20px;
 }
 .paper-head, .toolbar { gap: 12px; padding: 16px 26px }
 .paper-head { padding: 18px var(--inset) 10px }
-.paper-head h2 { padding-left: 33px; margin-right: auto; font: 700 19px/1.5 var(--title); letter-spacing: .05em }
+.paper-head h2 { padding-left: 33px; margin-right: auto; font: 600 18px/1.5 var(--sans) }
 .paper-head h2::before, .pdf-import.empty::before {
   content: "";
   position: absolute;
@@ -172,7 +150,7 @@ main::before {
 }
 .paper-head button { padding-inline: 10px }
 .draft {
-  --rule: 38px;
+  --rule: 34px;
   display: block;
   width: calc(100% - 2 * var(--inset));
   height: calc(4 * var(--rule));
@@ -182,16 +160,16 @@ main::before {
   padding: 0;
   border: none;
   border-radius: 0;
-  background: repeating-linear-gradient(transparent 0 calc(var(--rule) - 1px),#eae5dc calc(var(--rule) - 1px) var(--rule)) local;
+  background: repeating-linear-gradient(transparent 0 calc(var(--rule) - 1px),#eeedea calc(var(--rule) - 1px) var(--rule)) local;
   color: var(--ink);
-  font: 17px/var(--rule) var(--serif);
+  font: 16px/var(--rule) var(--sans);
   caret-color: var(--accent);
 }
 
 @media (min-height: 740px) {
   .draft:not(:placeholder-shown) { min-height: calc(6 * var(--rule)) }
 }
-.draft::placeholder { color: #777168; opacity: 1; font-family: "Excerpt", var(--serif) }
+.draft::placeholder { color: #73736f; opacity: 1 }
 .draft:focus { outline: none }
 .window:has(.draft:focus), .window[data-dragging=true] { border-color: #c99485; box-shadow: 0 0 0 3px #b6342010, var(--shadow) }
 .window[data-dragging=true]::after {
@@ -220,7 +198,7 @@ main::before {
 /* 章首图与例句 */
 .guide { margin-top: 76px }
 #guide { scroll-margin-top: 28px }
-.guide h2 { font: 700 30px/1.5 var(--title); letter-spacing: .06em }
+.guide h2 { font: 650 29px/1.5 var(--sans) }
 .guide > h2 { display: flex; align-items: center; justify-content: center; gap: 24px; text-align: center }
 .guide > h2::before, .guide > h2::after {
   content: "";
@@ -244,7 +222,7 @@ main::before {
   padding: 6px 0 22px;
   border: none;
   border-radius: 0;
-  font: 500 18px/1.5 "Excerpt", var(--serif);
+  font: 500 18px/1.5 var(--sans);
   letter-spacing: .06em;
   background: transparent;
   color: var(--ink);
@@ -275,10 +253,10 @@ main::before {
 .kinds:not(:has([value=concept]:checked)) ~ .example[data-kind=concept],
 .kinds:not(:has([value=citation]:checked)) ~ .example[data-kind=citation] { display: none }
 .example { display: grid; grid-template-columns: 1fr 1fr; padding: 42px 5% 52px; border-bottom: 1px solid #ded6c8 }
-.example > div:first-child { padding-right: 54px; font: 21px/1.95 "Excerpt", var(--serif) }
+.example > div:first-child { padding-right: 54px; font: 19px/1.85 var(--sans) }
 .example > div + div { padding-left: 52px; border-left: 1px solid #ded6c8; color: var(--body); font-size: 15px; line-height: 1.9 }
 .example > div:first-child p { text-wrap: balance }
-.example small { display: block; margin-bottom: 10px; font: 600 14px/1.6 -apple-system, "PingFang SC", sans-serif; letter-spacing: .06em; color: var(--accent) }
+.example small { display: block; margin-bottom: 10px; font: 600 14px/1.6 var(--sans); letter-spacing: .06em; color: var(--accent) }
 .example p + p { margin-top: 6px }
 .example mark { position: relative; white-space: nowrap; color: inherit; background: none }
 .example mark::after {
@@ -365,14 +343,14 @@ footer { padding: 24px 0 34px; border-top: 1px solid var(--line); justify-conten
   gap: 48px;
   padding: 0 24px 30px 0;
 }
-.proof article { min-width: 0; padding: 36px 0 30px 54px; font: 18px/2.15 var(--serif) }
+.proof article { min-width: 0; padding: 36px 0 30px 54px; font: 17px/2 var(--sans) }
 .proof h1 { font-size: 28px; text-align: center; margin-bottom: 28px }
 .proof h2 { font-size: 21px; margin-bottom: 12px }
 .proof .paragraph > p { margin-bottom: 16px; text-indent: 2em; white-space: pre-wrap }
 .proof .paragraph > .continued { text-indent: 0 }
 .proof article details { margin-top: 28px; font-size: 15px; line-height: 1.8; color: var(--body) }
 .proof article details p { margin-top: 8px }
-.proof article sup { display: inline-block; margin: 0 4px; padding: 0 6px; border-radius: 4px; text-indent: 0; font: 500 12px/20px -apple-system,"PingFang SC",sans-serif; background: #e5f1ea; color: var(--green); vertical-align: 3px }
+.proof article sup { display: inline-block; margin: 0 4px; padding: 0 6px; border-radius: 4px; text-indent: 0; font: 500 12px/20px var(--sans); background: #e5f1ea; color: var(--green); vertical-align: 3px }
 [data-sentence] { cursor: pointer; padding-block: 4px; border-radius: 3px; scroll-margin-top: 100px }
 [data-sentence][data-state] { text-decoration: underline solid var(--pen) 2px; text-underline-offset: 6px; text-decoration-skip-ink: none }
 [data-sentence][data-state=edited] { text-decoration-style: dashed }
@@ -426,17 +404,17 @@ footer { padding: 24px 0 34px; border-top: 1px solid var(--line); justify-conten
 .note-title[aria-expanded=false]::after { content: ""; position: absolute; inset: 0; border-radius: 9px }
 .preview { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden }
 .note p, .sheet p { margin-top: 6px; color: var(--body) }
-blockquote { margin: 12px 0; padding: 10px 14px; border-radius: 6px; background: var(--page); font: 16px/1.8 var(--serif); color: var(--ink) }
-blockquote small { display: block; font-family: -apple-system, "PingFang SC", sans-serif }
+blockquote { margin: 12px 0; padding: 10px 14px; border-radius: 6px; background: var(--page); font: 16px/1.8 var(--sans); color: var(--ink) }
+blockquote small { display: block; font-family: var(--sans) }
 :where(.note,.sheet) .actions { gap: 6px; margin-top: 10px }
 .note .actions button { min-height: 34px; padding: 6px 10px; font-size: 14px }
 .editor { width: 100% }
 .editor > button { margin-right: 6px }
 
-textarea:not(.draft), input[type=search] { display: block; width: 100%; margin: 6px 0 10px; padding: 10px 14px; border: 1px solid #cec9bf; border-radius: 8px; font: 16px/1.7 var(--serif); color: var(--ink); background: white }
+textarea:not(.draft), input[type=search] { display: block; width: 100%; margin: 6px 0 10px; padding: 10px 14px; border: 1px solid #cec9bf; border-radius: 8px; font: 16px/1.7 var(--sans); color: var(--ink); background: white }
 textarea:not(.draft) { min-height: 110px; resize: vertical }
 
-.claim { font: 17px/1.85 var(--serif); color: var(--ink) }
+.claim { font: 17px/1.85 var(--sans); color: var(--ink) }
 .paper { margin-block: 14px; padding: 18px; border: 1px solid var(--line); border-radius: 10px }
 .paper h3 { margin: 6px 0; line-height: 1.55 }
 .paper .actions { margin-top: 12px }
@@ -464,7 +442,7 @@ textarea:not(.draft) { min-height: 110px; resize: vertical }
 
   .proof { display: block; padding: 0 }
   .proof > aside, .proof > svg { display: none }
-  .proof article { padding: 26px 20px 32px; font-size: 17px; line-height: 2.35 }
+  .proof article { padding: 26px 20px 32px; font-size: 16px; line-height: 2.15 }
   .proof h1 { font-size: 23px; margin-bottom: 16px }
   .proof h2 { font-size: 19px }
   [data-sentence] { padding-block: 8px }
@@ -502,7 +480,7 @@ textarea:not(.draft) { min-height: 110px; resize: vertical }
   .intro { margin-top: 16px }
   .paper-head { padding-block: 14px 7px }
   .paper-head h2::before, .pdf-import.empty::before { height: 44px }
-  .draft { --rule: 35px; margin-bottom: 10px }
+  .draft { --rule: 33px; margin-bottom: 10px }
   .draft:not(:placeholder-shown) { min-height: calc(5 * var(--rule)) }
   .home .toolbar { padding-block: 10px 16px }
 }
@@ -519,7 +497,7 @@ textarea:not(.draft) { min-height: 110px; resize: vertical }
   .intro-block { min-height: 248px; padding-left: 0 }
   .intro { font-size: 14px; line-height: 1.7 }
   .home .window { --inset: 20px }
-  .draft { --rule: 36px; font-size: 16px; margin-bottom: 12px }
+  .draft { --rule: 34px; font-size: 16px; margin-bottom: 12px }
   .privacy { margin-top: 20px }
   .guide { margin-top: 58px }
   .guide h2 { font-size: 25px }
@@ -530,7 +508,6 @@ textarea:not(.draft) { min-height: 110px; resize: vertical }
 @media (max-width: 670px) {
   main::before { height: 520px; background-size: auto 100%; background-position: 14% top }
   .intro-block { --size: 38px; align-items: center; text-align: center; padding: 28px 0 19px }
-  .intro-block h1 span { margin-left: 0 }
   .intro-block h1 { padding-left: .5em }
   .intro-block::after {
     position: static;

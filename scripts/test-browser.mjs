@@ -516,11 +516,6 @@ async function denseFlow(p){
 async function reloadFlow(p){
   for(let i=0;i<6;i++) {
     const text="刷新中的稿件\n版本"+i+"。";
-    // 先加载本轮文字对应的字体分片，再输入并立即刷新，不为稿件写入额外等待。
-    await p.evaluate(async text=>{
-      await document.fonts.load('17px "Noto Serif SC"',text);
-      await document.fonts.ready;
-    },text);
     await p.locator(".draft:not([readonly])").fill(text);
     await p.reload();
     await p.locator(".draft:not([readonly])").waitFor();

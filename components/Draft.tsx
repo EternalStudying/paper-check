@@ -21,7 +21,6 @@ export function Draft({work,disabled,uploading,total,sections,change,select,exam
   return <>
     {!expanded && <section className="intro-block">
       <link rel="preload" href="/art/mountains.webp" as="image" fetchPriority="high"/>
-      <link rel="preload" href="/fonts/brush.woff" as="font" type="font/woff" crossOrigin="anonymous"/>
       <h1>好的论证，<span>经得起追问。</span></h1>
       <p className="intro">逐句审读论文，标出推理疏漏，查找文献依据。</p>
     </section>}
