@@ -120,6 +120,7 @@ export function lookup(report: (message: string) => void, filters:PublicationFil
     try { return await run(source, term, count); }
     catch (e) {
       ensureActive();
+      if (source==="DeepSeek" && e instanceof Notice && e.status===503) throw e;
       const reason = e instanceof Notice && e.status === 429 ? "暂时繁忙" : "暂时无法连接";
       if (!blocked.has(source)) report(`部分文献来源${reason}，结果可能不全（${source === "DeepSeek" ? "DeepSeek 搜索" : source}）。`);
       blocked.add(source);

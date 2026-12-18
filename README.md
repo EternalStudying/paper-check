@@ -81,13 +81,26 @@ curl -fsS https://paper.example.org/api/status
 - 自备代理需要保留原始 Host、传递协议并覆盖客户端提交的 `X-Real-IP`。使用多层 CDN 时先核实最终来源地址。保留流式传输及断开时的取消行为，避免过早终止最长三分钟的响应。参阅 [Caddy 反代和流式响应](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy#streaming)。
 - 计数由同机 SQLite 事务更新。多个实例使用独立磁盘会产生独立限额。本配置面向单机，不适合把数据库放在跨主机网络文件系统上。
 
+### Render 上的全站累计预算
+
+默认保持免费功能。Render 上额外设置了独立的付费开关，即使保存了服务端密钥或设置了访问码，只要不设 `PAPER_PAID_AI` 或将它设为 `0`，DeepSeek 调用就会保持关闭。公开试用时保留 `PUBLIC_AI=0`，不设访问码。可在 Render 的 Environment 中单独设置 `OPENALEX_API_KEY`。不要把任何真实密钥写入仓库。
+
+**累计 5 元仅针对本站发起的 DeepSeek 文本和独立搜索请求。** 所有访客、实例及部署版本必须共用同一账本。额度与访问码、API Key 和日期无关。每日次数限制另行生效。此规则不覆盖其他应用或供应商的消费、托管费及数据库费用。普通本机运行与原有自托管配置保持不变。
+
+1. [Render 免费实例的本地磁盘会重置](https://render.com/docs/free)。启用付费功能前，在专用的持久化 Turso 数据库里执行一次 [初始化 SQL](scripts/init-budget.sql)。重复运行不会清空记录。应用没有建表、删除记录或重置预算的接口。
+2. 仅在 Render 服务端填入 `PAPER_BUDGET_URL`（[Turso HTTPS 数据库地址](https://docs.turso.tech/sdk/http/reference)，以 `https://` 开头，域名以 `.turso.io` 结尾）和 `PAPER_BUDGET_TOKEN`（该数据库的专用读写令牌）。账本只记录随机请求号、金额和结算标记。查余额可运行 SQL 文件末尾的查询。不要换库、清表或回滚到缺少历史消费的快照。
+3. 保持开关关闭，填入 `DEEPSEEK_API_KEY`，使用官方地址和 `deepseek-flash`，核对[最新人民币价格](https://api-docs.deepseek.com/zh-cn/quick_start/pricing/)。确认需要开放后，再设置访问码或明确选择公开调用，并将 `PAPER_PAID_AI` 设为 `1`。开启付费前先确认所有运行版本都已包含预算检查。回滚旧版本前移除付费密钥。
+4. 账本缺失、写入失败或预算不足时拒绝新的付费请求。检索公开文献和本地校阅无需此账本。
+
+应用以百万分之一元为单位，按高峰价和未命中缓存估算，输入和输出每百万 token 分别按 2 元和 8 元计算。每次调用（含重试）先按文本请求的 UTF-8 字节数加 2048 余量、最多 8192 个输出 token 预留费用，再按返回用量结算。独立搜索每次预留并扣除 0.005 元。响应丢失、取消、用量不明时保留预留，可能提前停用。价格调整、异常计量等可能造成估算偏差，不能保证供应商账单绝对不超过 5 元。
+
 ## 模型、访问码和用量
 
 Docker 使用上面的环境文件。直接运行源码时，把 `.env.example` 复制成 `.env.local` 并重启。只在服务端设置密钥。
 
 | 配置 | 行为 |
 | --- | --- |
-| `DEEPSEEK_API_KEY` | 留空时不显示 AI 检查。生产服务配置密钥后还需访问码，或显式设置 `PUBLIC_AI=1` |
+| `DEEPSEEK_API_KEY` | 留空时不显示 AI 检查。生产服务配置密钥后还需访问码，或显式设置 `PUBLIC_AI=1`。Render 另需上节的付费开关与账本 |
 | `PAPER_ACCESS_CODES` | 多个随机访问码以英文逗号分隔，每个 20 至 128 个字符。设置后所有联网接口都需验证，包括关键词检索。无论有无访问码都能在浏览器内检查 |
 | `PUBLIC_AI` | 默认 0。设置为 1 且不设访问码时，匿名用户可消耗模型额度。配置了访问码时仍需验证 |
 | `DEEPSEEK_MODEL` | 默认 `deepseek-flash`。模型使用 JSON 输出，中文网页核对还使用 [DeepSeek 搜索接口](https://api-docs.deepseek.com/api/search/) |

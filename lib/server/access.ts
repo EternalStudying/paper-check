@@ -72,11 +72,21 @@ function checkProvider(name:string,localOnly=false) {
   }
 }
 
+// Render 免费实例的本地磁盘会重置，付费调用必须走外部持久账本。
+export function renderBudgetRequired() {
+  return process.env.RENDER==="true" || !!process.env.RENDER_SERVICE_ID ||
+    !!process.env.RENDER_EXTERNAL_URL || process.env.PAPER_PAID_AI!==undefined;
+}
+
 export function serviceMode() {
   const key = process.env.DEEPSEEK_API_KEY?.trim();
   const mock=key==="mock";
   for(const name of ["DEEPSEEK_BASE_URL","OPENALEX_BASE_URL","CROSSREF_BASE_URL"]) checkProvider(name,mock);
   if (!key) return "local";
+  if (renderBudgetRequired()) {
+    if (mock || process.env.PAPER_PAID_AI!=="1" || !process.env.PAPER_BUDGET_URL?.trim() ||
+        !process.env.PAPER_BUDGET_TOKEN?.trim() || (!codes().length && process.env.PUBLIC_AI!=="1")) return "local";
+  }
   if (mock) return "mock";
   if (process.env.NODE_ENV==="production" && !codes().length && process.env.PUBLIC_AI!=="1") return "local";
   return "online";
